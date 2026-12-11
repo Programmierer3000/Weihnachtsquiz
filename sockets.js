@@ -15,6 +15,7 @@ function registerSockets(io, game, modKey) {
         return;
       }
       playerId = result.player.id;
+      socket.data.playerId = playerId;
       socket.join(`player:${playerId}`);
       socket.emit('joined', { id: playerId, name: result.player.name });
       emitState(io, game, modKey);
@@ -29,8 +30,11 @@ function registerSockets(io, game, modKey) {
     });
 
     socket.on('answer', (answer) => {
-      if (!playerId || !game.getState().buzzerOpen) return;
-      socket.emit('answer-received', String(answer).slice(0, 20));
+      if (!playerId) return socket.emit('player-error', 'Bitte zuerst einen Namen eingeben.');
+      const result = game.submitAnswer(playerId, answer);
+      if (!result.ok) return socket.emit('player-error', result.error);
+      socket.emit('answer-accepted', { answer: result.answer });
+      emitState(io, game, modKey);
     });
 
     socket.on('moderator-action', ({ action, payload } = {}) => {
@@ -55,7 +59,8 @@ function registerSockets(io, game, modKey) {
 function emitState(io, game, modKey) {
   for (const socket of io.sockets.sockets.values()) {
     const isModerator = socket.handshake.auth?.key === modKey;
-    socket.emit('state', game.snapshot(isModerator ? 'mod' : 'screen'));
+    const view = isModerator ? 'mod' : socket.data.playerId ? 'player' : 'screen';
+    socket.emit('state', game.snapshot(view, socket.data.playerId));
   }
 }
 

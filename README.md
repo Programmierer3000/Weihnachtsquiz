@@ -29,3 +29,5 @@ Der Moderator-Schlüssel lässt sich mit `MOD_KEY` ändern; der Port kann über 
 Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je fünf Stufen. Mediadateien können unter `public/media/` abgelegt und mit einem Pfad wie `/media/datei.mp3` referenziert werden.
 
 Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Ein Klick auf „Ton für den Beamer aktivieren“ ist nötig, damit der Browser die Wiedergabe erlaubt. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
+
+In der Kategorie „Real oder AI“ gibt der Moderator die Abstimmung frei. Jede Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken werden richtige Antworten mit den Feldpunkten belohnt. Das mitgelieferte SVG ist ein künstlich erzeugtes Demobild; echte Foto-Beispiele kannst du mit passenden lokalen Dateien ergänzen.

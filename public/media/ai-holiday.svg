@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title description">
+  <title id="title">Künstliches Weihnachtsmotiv</title>
+  <desc id="description">Ein stilisierter Tannenbaum mit Geschenken in einer verschneiten Nacht.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#142d54"/>
+      <stop offset="1" stop-color="#6c8fb0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffe9a8" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="480" cy="205" r="205" fill="url(#glow)"/>
+  <circle cx="760" cy="100" r="40" fill="#fff3cd"/>
+  <path d="M0 400 180 350l140 55 180-95 165 80 125-55 170 65v140H0z" fill="#e9f1f3"/>
+  <path d="m475 90-52 90h35l-65 90h42l-82 105h191l-82-105h42l-65-90h35z" fill="#184b3b"/>
+  <path d="M475 90 423 180h35l-65 90h42l-82 105h95V90z" fill="#23634b" opacity=".8"/>
+  <path d="M470 380h25v65h-25z" fill="#6a3d28"/>
+  <path d="M438 190c30 17 56 17 82 0m-113 83c47 23 90 23 137 0m-168 94c57 24 118 24 174 0" fill="none" stroke="#f4cb70" stroke-linecap="round" stroke-width="8"/>
+  <g fill="#f3d16e">
+    <circle cx="475" cy="157" r="9"/><circle cx="443" cy="220" r="8"/><circle cx="505" cy="235" r="9"/>
+    <circle cx="420" cy="300" r="9"/><circle cx="474" cy="320" r="8"/><circle cx="526" cy="294" r="9"/>
+  </g>
+  <path d="m482 54 11 22 24 3-17 16 4 24-22-12-22 12 4-24-17-16 24-3z" fill="#ffe59a"/>
+  <g>
+    <rect x="295" y="406" width="72" height="66" rx="5" fill="#a8363d"/>
+    <path d="M327 406v66m-32-43h72" stroke="#f4d18a" stroke-width="8"/>
+    <rect x="565" y="397" width="91" height="78" rx="5" fill="#2f6850"/>
+    <path d="M607 397v78m-42-43h91" stroke="#f4d18a" stroke-width="8"/>
+  </g>
+  <g fill="#fff" opacity=".8">
+    <circle cx="112" cy="112" r="4"/><circle cx="230" cy="210" r="5"/><circle cx="335" cy="92" r="3"/>
+    <circle cx="642" cy="180" r="4"/><circle cx="850" cy="250" r="5"/><circle cx="786" cy="365" r="3"/>
+    <circle cx="180" cy="440" r="4"/><circle cx="705" cy="68" r="3"/><circle cx="920" cy="162" r="4"/>
+  </g>
+</svg>

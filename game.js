@@ -8,6 +8,7 @@ const EMPTY_STATE = () => ({
   buzzerOpen: false,
   buzzOrder: [],
   buzzedPlayers: [],
+  answerVotes: {},
   currentBuzz: null,
   answerRevealed: false,
   snow: 0,
@@ -32,6 +33,7 @@ function createGame(questions, initialState) {
       teams: Array.isArray(saved.teams) ? saved.teams : [],
       buzzOrder: Array.isArray(saved.buzzOrder) ? saved.buzzOrder : [],
       buzzedPlayers: Array.isArray(saved.buzzedPlayers) ? saved.buzzedPlayers : [],
+      answerVotes: saved.answerVotes && typeof saved.answerVotes === 'object' ? saved.answerVotes : {},
       scoreHistory: Array.isArray(saved.scoreHistory) ? saved.scoreHistory : []
     };
   }
@@ -41,8 +43,12 @@ function createGame(questions, initialState) {
     return questions[tile.categoryIndex]?.questions?.[tile.levelIndex] || null;
   }
 
-  function snapshot(view = 'screen') {
+  function snapshot(view = 'screen', playerId = null) {
     const currentQuestion = getQuestion();
+    const voteCounts = Object.values(state.answerVotes).reduce((counts, answer) => {
+      counts[answer] += 1;
+      return counts;
+    }, { Real: 0, AI: 0 });
     const publicState = {
       players: state.players.map(({ id, name, score, connected, eliminated, team }) => ({
         id, name, score, connected, eliminated, team
@@ -60,6 +66,12 @@ function createGame(questions, initialState) {
       teams: state.teams,
       battle: state.battle,
       audio: state.audio,
+      answerVotes: view === 'mod' ? Object.entries(state.answerVotes).map(([id, answer]) => ({
+        name: state.players.find((player) => player.id === id)?.name || 'Entfernter Spieler',
+        answer
+      })) : undefined,
+      answerSummary: state.answerRevealed && currentQuestion?.type === 'image' ? voteCounts : null,
+      playerAnswer: view === 'player' && playerId ? state.answerVotes[playerId] || null : null,
       question: currentQuestion ? {
         type: currentQuestion.type,
         question: currentQuestion.question,
@@ -111,6 +123,22 @@ function createGame(questions, initialState) {
     return { ok: true, position: state.buzzOrder.length };
   }
 
+  function submitAnswer(id, answer) {
+    const player = state.players.find((entry) => entry.id === id);
+    if (!player || !player.connected || player.eliminated) {
+      return { ok: false, error: 'Spieler nicht verfügbar.' };
+    }
+    if (!state.currentTile || getQuestion()?.type !== 'image' || !state.buzzerOpen || state.answerRevealed) {
+      return { ok: false, error: 'Die Antwortauswahl ist gerade gesperrt.' };
+    }
+    if (!['Real', 'AI'].includes(answer)) {
+      return { ok: false, error: 'Bitte wähle Real oder AI.' };
+    }
+    if (state.answerVotes[id]) return { ok: false, error: 'Du hast bereits abgestimmt.' };
+    state.answerVotes[id] = answer;
+    return { ok: true, answer };
+  }
+
   function recordScore(player, delta, reason) {
     const previous = player.score;
     player.score += delta;
@@ -136,6 +164,7 @@ function createGame(questions, initialState) {
         state.buzzerOpen = false;
         state.buzzOrder = [];
         state.buzzedPlayers = [];
+        state.answerVotes = {};
         state.currentBuzz = null;
         state.answerRevealed = false;
         state.board[key] = 'active';
@@ -149,6 +178,7 @@ function createGame(questions, initialState) {
         state.buzzerOpen = false;
         state.buzzOrder = [];
         state.buzzedPlayers = [];
+        state.answerVotes = {};
         state.currentBuzz = null;
         state.answerRevealed = false;
         state.battle = null;
@@ -166,6 +196,25 @@ function createGame(questions, initialState) {
     },
     reveal() {
         if (!state.currentTile) return { ok: false, error: 'Keine Frage ausgewählt.' };
+        if (state.answerRevealed) return { ok: true };
+        const question = getQuestion();
+        if (question?.type === 'image') {
+          const points = (state.currentTile.levelIndex + 1) * 100;
+          const changes = [];
+          for (const [playerId, answer] of Object.entries(state.answerVotes)) {
+            const player = state.players.find((entry) => entry.id === playerId);
+            if (player && answer === question.answer) {
+              changes.push({ playerId, previous: player.score, next: player.score + points });
+              player.score += points;
+            }
+          }
+          if (changes.length) {
+            state.scoreHistory.push({ changes, reason: 'Real oder AI', timestamp: Date.now() });
+            state.log.push({ type: 'vote-score', count: changes.length });
+          }
+          state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] = 'played';
+          state.buzzerOpen = false;
+        }
         state.answerRevealed = true;
         return { ok: true };
     },
@@ -217,6 +266,14 @@ function createGame(questions, initialState) {
     undo() {
         const entry = state.scoreHistory.pop();
         if (!entry) return { ok: false, error: 'Keine Punktevergabe zum Rückgängigmachen.' };
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            const player = state.players.find((candidate) => candidate.id === change.playerId);
+            if (player) player.score = change.previous;
+          }
+          state.log.push({ type: 'undo', player: 'Real oder AI' });
+          return { ok: true };
+        }
         const player = state.players.find((candidate) => candidate.id === entry.playerId);
         if (player) player.score = entry.previous;
         state.log.push({ type: 'undo', player: player?.name || 'Spieler' });
@@ -260,7 +317,7 @@ function createGame(questions, initialState) {
   }
 
   return {
-    addPlayer, buzzer, disconnectPlayer, dispatch, getQuestionData, snapshot,
+    addPlayer, buzzer, submitAnswer, disconnectPlayer, dispatch, getQuestionData, snapshot,
     getState: () => structuredClone(state)
   };
 }

@@ -56,16 +56,37 @@
       byId('mod-prompt').textContent = state.question.question || '';
       byId('mod-answer').textContent = `Antwort: ${state.question.answer || ''}`;
       byId('mod-notes').textContent = state.question.notes ? `Hinweis: ${state.question.notes}` : '';
+      const modMedia = byId('mod-media');
+      modMedia.replaceChildren();
+      if (state.question.type === 'image' && state.question.media) {
+        const image = document.createElement('img');
+        image.src = state.question.media;
+        image.alt = 'Beispielbild zur Frage';
+        image.className = 'mod-image';
+        modMedia.append(image);
+      }
+      byId('vote-results').hidden = state.question.type !== 'image';
+      byId('vote-results').textContent = state.answerVotes?.length
+        ? `Abstimmungen: ${state.answerVotes.map((vote) => `${vote.name}: ${vote.answer}`).join(' · ')}`
+        : 'Noch keine Abstimmungen.';
     } else {
       byId('mod-category').textContent = 'Noch keine Frage gewählt';
       byId('mod-value').textContent = '';
       byId('mod-prompt').textContent = 'Wähle ein Feld auf dem Spielfeld.';
       byId('mod-answer').textContent = '';
       byId('mod-notes').textContent = '';
+      byId('mod-media').replaceChildren();
+      byId('vote-results').hidden = true;
     }
     byId('current-buzz').textContent = state.currentBuzz || '–';
     byId('buzz-order').textContent = state.buzzOrder.length ? ` · Reihenfolge: ${state.buzzOrder.join(' → ')}` : '';
     byId('open-buzzer').textContent = state.buzzerOpen ? 'Buzzer sperren' : 'Buzzer öffnen';
+    const imageQuestion = state.question?.type === 'image';
+    byId('open-buzzer').textContent = state.buzzerOpen
+      ? imageQuestion ? 'Antworten sperren' : 'Buzzer sperren'
+      : imageQuestion ? 'Antworten freigeben' : 'Buzzer öffnen';
+    byId('right').hidden = imageQuestion;
+    byId('wrong').hidden = imageQuestion;
     byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.name)}${player.connected ? '' : ' (offline)'}</span><strong>${QuizUI.formatPoints(player.score)}</strong><button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
     byId('mod-players').querySelectorAll('[data-score]').forEach((button) => button.addEventListener('click', () => action('score', { playerId: button.dataset.score, delta: Number(button.dataset.delta) })));
     byId('mod-players').querySelectorAll('[data-kick]').forEach((button) => button.addEventListener('click', () => action('kick', { playerId: button.dataset.kick })));

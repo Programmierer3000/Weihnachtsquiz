@@ -16,6 +16,8 @@
 .answer-box { border-left: 4px solid var(--color-gold); font-weight: 800; }
 .notes-box { color: var(--color-muted); }
 .audio-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mod-image { display: block; max-width: 100%; max-height: 18rem; margin: .5rem auto; border: 2px solid var(--color-gold); border-radius: .6rem; object-fit: contain; }
+.vote-results { margin: .75rem 0; padding: .7rem; border-radius: .6rem; color: var(--color-gold-bright); background: #ffffff12; }
 .mod-players { display: grid; gap: .5rem; margin-top: 1rem; }
 .mod-player { display: flex; align-items: center; gap: .6rem; padding: .55rem; border-radius: .5rem; background: #ffffff0d; }
 .mod-player span { flex: 1; }

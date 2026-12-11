@@ -80,6 +80,31 @@ test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Aufl
   assert.equal(game.dispatch('audio', { command: 'invalid' }).ok, false);
 });
 
+test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus', () => {
+  const game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
+  game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+  game.dispatch('open', { open: true });
+
+  assert.equal(game.submitAnswer('a', 'AI').ok, true);
+  assert.equal(game.submitAnswer('a', 'Real').ok, false);
+  assert.equal(game.submitAnswer('b', 'Real').ok, true);
+  assert.equal(game.snapshot('screen').question.answer, null);
+  assert.equal(game.snapshot('screen').answerVotes, undefined);
+  assert.equal(game.snapshot('player', 'a').playerAnswer, 'AI');
+  assert.equal(game.snapshot('mod').answerVotes.length, 2);
+
+  game.dispatch('reveal');
+  assert.equal(game.snapshot('screen').question.answer, 'AI');
+  assert.deepEqual(game.snapshot('screen').answerSummary, { Real: 1, AI: 1 });
+  assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 100);
+  assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').score, 0);
+  game.dispatch('undo');
+  assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 0);
+  assert.equal(game.submitAnswer('b', 'AI').ok, false);
+});
+
 test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', () => {
   assert.equal(questions.length, 5);
   for (const category of questions) {

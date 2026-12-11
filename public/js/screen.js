@@ -7,6 +7,7 @@
   let lastAudioCommand = null;
   let pendingAudioCommand = null;
   const scoreValues = new Map();
+  const scoreAnimations = new Map();
   socket.on('state', render);
   byId('enable-audio').addEventListener('click', async () => {
     try {
@@ -47,6 +48,10 @@
     byId('enable-audio').hidden = state.question?.type !== 'audio' || !state.question.media;
     byId('question-answer').hidden = !state.answerRevealed;
     byId('question-answer').textContent = state.answerRevealed ? state.question?.answer || '' : '';
+    byId('vote-summary').hidden = !state.answerSummary;
+    byId('vote-summary').textContent = state.answerSummary
+      ? `Abstimmung · Real: ${state.answerSummary.Real} · AI: ${state.answerSummary.AI}`
+      : '';
     byId('buzz-winner').hidden = !state.currentBuzz;
     byId('buzz-winner').textContent = state.currentBuzz ? `✦ ${state.currentBuzz} buzzert zuerst! ✦` : '';
     const media = byId('media-view');
@@ -96,17 +101,23 @@
   }
 
   function animateScore(playerId, from, to) {
-    const element = byId('scoreboard').querySelector(`[data-player="${CSS.escape(playerId)}"] strong`);
+    const card = Array.from(byId('scoreboard').querySelectorAll('[data-player]'))
+      .find((candidate) => candidate.dataset.player === playerId);
+    const element = card?.querySelector('strong');
     if (!element) return;
+    const previousFrame = scoreAnimations.get(playerId);
+    if (previousFrame) cancelAnimationFrame(previousFrame);
     const started = performance.now();
     const duration = 550;
     function frame(now) {
+      if (!element.isConnected) return;
       const progress = Math.min(1, (now - started) / duration);
       const eased = 1 - (1 - progress) ** 3;
       element.textContent = QuizUI.formatPoints(Math.round(from + (to - from) * eased));
-      if (progress < 1) requestAnimationFrame(frame);
+      if (progress < 1) scoreAnimations.set(playerId, requestAnimationFrame(frame));
+      else scoreAnimations.delete(playerId);
     }
-    requestAnimationFrame(frame);
+    scoreAnimations.set(playerId, requestAnimationFrame(frame));
   }
 
   function renderBoard(state) {

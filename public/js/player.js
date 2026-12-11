@@ -45,6 +45,10 @@
     if (navigator.vibrate) navigator.vibrate(180);
   });
   socket.on('player-error', (error) => { byId('player-status').textContent = error; });
+  socket.on('answer-accepted', ({ answer }) => {
+    byId('player-status').textContent = `Deine Antwort „${answer}“ ist gespeichert.`;
+    document.querySelectorAll('.answer-choice').forEach((button) => { button.disabled = true; });
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -63,8 +67,15 @@
     if (!joined || !state) return;
     const self = state.players.find((player) => player.id === playerId);
     byId('player-score').textContent = self ? `${self.name} · ${QuizUI.formatPoints(self.score)} Punkte` : '';
+    const imageQuestion = state.question?.type === 'image';
+    const choices = document.querySelector('.answer-buttons');
+    choices.hidden = !imageQuestion || !state.buzzerOpen || state.answerRevealed;
+    buzzer.hidden = imageQuestion;
+    document.querySelectorAll('.answer-choice').forEach((button) => {
+      button.disabled = Boolean(state.playerAnswer) || Boolean(self?.eliminated);
+    });
     const accepted = state.buzzOrder?.includes(playerId);
-    buzzer.disabled = !state.buzzerOpen || Boolean(accepted) || Boolean(self?.eliminated);
+    buzzer.disabled = imageQuestion || !state.buzzerOpen || Boolean(accepted) || Boolean(self?.eliminated);
     buzzer.classList.remove('buzzed');
     if (accepted) {
       const position = state.buzzOrder.indexOf(playerId) + 1;
@@ -73,7 +84,9 @@
     } else {
       label.textContent = state.buzzerOpen ? 'BUZZERN!' : 'GESPERRT';
     }
-    byId('player-status').textContent = self?.eliminated
+    byId('player-status').textContent = state.playerAnswer
+      ? `Deine Antwort „${state.playerAnswer}“ ist gespeichert.`
+      : self?.eliminated
       ? 'Du bist ausgeschieden.'
       : accepted ? 'Dein Buzzer ist registriert.' : state.buzzerOpen ? 'Jetzt schnell sein!' : 'Warte auf die nächste Frage …';
   }

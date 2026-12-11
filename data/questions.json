@@ -42,8 +42,8 @@
   {
     "name": "Real oder AI",
     "questions": [
-      { "type": "image", "question": "Ist dieses Weihnachtsmotiv echt oder KI-generiert?", "answer": "Real", "notes": "Beispielrunde. Eigene Bilddatei über das Feld media eintragen.", "media": null },
-      { "type": "image", "question": "Real oder AI? Entscheide nach deinem ersten Eindruck.", "answer": "AI", "notes": "Beispielrunde. Eigene Bilddatei über das Feld media eintragen.", "media": null },
+      { "type": "image", "question": "Ist dieses Weihnachtsmotiv echt oder KI-generiert?", "answer": "AI", "notes": "Lokale, künstlich erzeugte SVG-Demografik; die richtige Auswahl ist AI.", "media": "/media/ai-holiday.svg" },
+      { "type": "image", "question": "Real oder AI? Entscheide nach deinem ersten Eindruck.", "answer": "Real", "notes": "Beispielrunde: eigenes, echtes Foto über das Feld media eintragen.", "media": null },
       { "type": "image", "question": "Echte Aufnahme oder künstlich erzeugtes Bild?", "answer": "Real", "notes": "Beispielrunde.", "media": null },
       { "type": "image", "question": "Real oder AI: Was meinst du?", "answer": "AI", "notes": "Beispielrunde.", "media": null },
       { "type": "image", "question": "Zum Abschluss: echt fotografiert oder von einer KI erstellt?", "answer": "Real", "notes": "Beispielrunde.", "media": null }
