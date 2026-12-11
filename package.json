@@ -1,0 +1,19 @@
+{
+  "name": "weihnachtsquiz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lokales und online spielbares Weihnachtsquiz im Jeopardy-Stil",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

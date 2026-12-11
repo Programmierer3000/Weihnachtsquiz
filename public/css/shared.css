@@ -1,0 +1,36 @@
+:root {
+  --color-ink: #fff8e9;
+  --color-muted: #c9bda9;
+  --color-night: #09241f;
+  --color-pine: #124a38;
+  --color-pine-light: #1b6547;
+  --color-red: #881f27;
+  --color-red-light: #ad3036;
+  --color-gold: #e8bd62;
+  --color-gold-bright: #ffe4a0;
+  --color-cream: #fff3d6;
+  --color-green: #1d7147;
+  --color-error: #ffb6a8;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-body: "Trebuchet MS", Arial, sans-serif;
+  --space-1: .35rem;
+  --space-2: .65rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --radius-card: 1.1rem;
+  --shadow-card: 0 1rem 2.5rem #0005;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--color-ink); background: var(--color-night); font-family: var(--font-body); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.eyebrow { color: var(--color-gold); font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.button { border: 0; border-radius: .65rem; padding: .8rem 1rem; color: white; font-weight: 800; }
+.button:disabled { cursor: not-allowed; opacity: .48; }
+.button-gold { color: #38270c; background: var(--color-gold); }
+.button-dark { background: #294239; }
+.button-green { background: var(--color-green); }
+.button-red { background: var(--color-red-light); }
+.error { min-height: 1.25rem; color: var(--color-error); }
+[hidden] { display: none !important; }

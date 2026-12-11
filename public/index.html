@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Weihnachtsquiz – Mitspielen</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/player.css">
+</head>
+<body class="player-page">
+  <main class="player-shell">
+    <header class="player-header">
+      <div class="eyebrow">WEIHNACHTSQUIZ</div>
+      <h1>Mitspielen</h1>
+      <p id="connection" class="connection">Verbinde …</p>
+    </header>
+    <form id="join-form" class="join-card">
+      <label for="player-name">Dein Name</label>
+      <input id="player-name" name="name" maxlength="24" autocomplete="nickname" required>
+      <button class="button button-gold" type="submit">Beitreten</button>
+      <p id="join-error" class="error" role="alert"></p>
+    </form>
+    <section id="game-panel" class="game-panel" hidden>
+      <p id="player-status" class="player-status">Warte auf die nächste Frage …</p>
+      <div class="answer-buttons" hidden>
+        <button class="answer-choice" data-answer="Real">Real</button>
+        <button class="answer-choice" data-answer="AI">AI</button>
+      </div>
+      <button id="buzzer" class="buzzer" disabled>
+        <span class="buzzer-icon" aria-hidden="true">✦</span>
+        <span id="buzzer-label">BEREIT?</span>
+      </button>
+      <p id="player-score" class="player-score"></p>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/player.js"></script>
+</body>
+</html>

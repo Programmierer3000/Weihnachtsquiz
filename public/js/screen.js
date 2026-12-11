@@ -1,0 +1,84 @@
+(() => {
+  const socket = io();
+  const byId = (id) => document.getElementById(id);
+  let lastSnow = 0;
+  const scoreValues = new Map();
+  socket.on('state', render);
+
+  function render(state) {
+    const scoreboard = byId('scoreboard');
+    scoreboard.innerHTML = state.players.slice().sort((a, b) => b.score - a.score)
+      .map((player) => `<div class="score-card" data-player="${QuizUI.escapeHtml(player.id)}"><strong>${QuizUI.formatPoints(scoreValues.get(player.id) ?? player.score)}</strong><span>${QuizUI.escapeHtml(player.name)}</span></div>`).join('');
+    for (const player of state.players) {
+      const previous = scoreValues.get(player.id);
+      if (previous !== undefined && previous !== player.score) animateScore(player.id, previous, player.score);
+      scoreValues.set(player.id, player.score);
+    }
+    if (state.snow > lastSnow) makeSnow(state.snow - lastSnow);
+    lastSnow = state.snow;
+    const active = Boolean(state.currentTile);
+    byId('board').hidden = active;
+    byId('question-view').hidden = !active;
+    if (!active) {
+      renderBoard(state);
+      return;
+    }
+    const { categoryIndex, levelIndex } = state.currentTile;
+    byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte`;
+    byId('question-prompt').textContent = state.question?.question || '';
+    byId('question-answer').hidden = !state.answerRevealed;
+    byId('question-answer').textContent = state.answerRevealed ? state.question?.answer || '' : '';
+    byId('buzz-winner').hidden = !state.currentBuzz;
+    byId('buzz-winner').textContent = state.currentBuzz ? `✦ ${state.currentBuzz} buzzert zuerst! ✦` : '';
+    const media = byId('media-view');
+    media.replaceChildren();
+    if (state.question?.media && state.question.type === 'image') {
+      const image = document.createElement('img');
+      image.src = state.question.media;
+      image.alt = 'Fragebild';
+      image.className = 'question-image';
+      media.append(image);
+    }
+  }
+
+  function animateScore(playerId, from, to) {
+    const element = byId('scoreboard').querySelector(`[data-player="${CSS.escape(playerId)}"] strong`);
+    if (!element) return;
+    const started = performance.now();
+    const duration = 550;
+    function frame(now) {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      element.textContent = QuizUI.formatPoints(Math.round(from + (to - from) * eased));
+      if (progress < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function renderBoard(state) {
+    const board = byId('board');
+    board.innerHTML = state.categories.map((category, column) => {
+      const tiles = [100, 200, 300, 400, 500].map((points, row) => {
+        const status = state.board[`${column}-${row}`] || '';
+        return `<div class="tile ${status === 'played' ? 'played' : ''}">${status === 'played' ? '' : points}</div>`;
+      }).join('');
+      return `<section class="category"><h2>${QuizUI.escapeHtml(category)}</h2>${tiles}</section>`;
+    }).join('');
+  }
+
+  function makeSnow(count) {
+    const layer = byId('snow-layer');
+    const amount = Math.min(count * 18, 60);
+    for (let index = 0; index < amount; index += 1) {
+      const flake = document.createElement('span');
+      flake.className = 'snowflake';
+      flake.textContent = Math.random() > .5 ? '❄' : '✦';
+      flake.style.left = `${Math.random() * 100}%`;
+      flake.style.fontSize = `${8 + Math.random() * 15}px`;
+      flake.style.setProperty('--drift', `${Math.random() * 140 - 70}px`);
+      flake.style.animationDuration = `${2.5 + Math.random() * 2.5}s`;
+      layer.append(flake);
+      window.setTimeout(() => flake.remove(), 5200);
+    }
+  }
+})();

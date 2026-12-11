@@ -1,0 +1,79 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createGame, loadQuestions } = require('../game');
+
+const questions = loadQuestions(require('../config').QUESTIONS_PATH);
+
+function setup() {
+  const game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
+  game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 });
+  game.dispatch('open', { open: true });
+  return game;
+}
+
+test('Buzzer speichert die Reihenfolge und weist doppelte Buzzes ab', () => {
+  const game = setup();
+  assert.deepEqual(game.buzzer('b'), { ok: true, position: 1 });
+  assert.deepEqual(game.buzzer('a'), { ok: true, position: 2 });
+  assert.deepEqual(game.buzzer('b'), { ok: false });
+  assert.equal(game.snapshot('mod').currentBuzz, 'Ben');
+});
+
+test('Richtig vergibt Feldpunkte, schließt das Feld und deckt die Antwort auf', () => {
+  const game = setup();
+  game.buzzer('a');
+  assert.equal(game.dispatch('right').ok, true);
+  const state = game.snapshot('mod');
+  assert.equal(state.players[0].score, 100);
+  assert.equal(state.board['0-0'], 'played');
+  assert.equal(state.answerRevealed, true);
+});
+
+test('Falsch zieht Punkte ab und gibt den Buzzer an den Nächsten weiter', () => {
+  const game = setup();
+  game.buzzer('a');
+  game.buzzer('b');
+  assert.equal(game.dispatch('wrong').ok, true);
+  const state = game.snapshot('mod');
+  assert.equal(state.players[0].score, -100);
+  assert.equal(state.currentBuzz, 'Ben');
+  assert.equal(game.buzzer('a').ok, false);
+});
+
+test('Gesperrter Buzzer und gespielte Felder lassen sich nicht auswählen', () => {
+  const game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  assert.equal(game.buzzer('a').ok, false);
+  game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 });
+  game.dispatch('right');
+  assert.equal(game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 }).ok, false);
+});
+
+test('Punktevergabe kann rückgängig gemacht werden', () => {
+  const game = setup();
+  game.dispatch('score', { playerId: 'a', delta: 250 });
+  game.dispatch('undo');
+  assert.equal(game.snapshot('mod').players[0].score, 0);
+});
+
+test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
+  const game = setup();
+  assert.equal(game.snapshot('screen').question.answer, null);
+  assert.equal(game.snapshot('mod').question.answer, 'Zum Beispiel Fortnite, PUBG, Apex Legends, Fall Guys oder Call of Duty: Warzone.');
+  game.dispatch('reveal');
+  assert.equal(game.snapshot('screen').question.answer.includes('Fortnite'), true);
+});
+
+test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', () => {
+  assert.equal(questions.length, 5);
+  for (const category of questions) {
+    assert.equal(category.questions.length, 5);
+    for (const question of category.questions) {
+      assert.ok(['text', 'emoji', 'audio', 'image', 'list'].includes(question.type));
+      assert.equal(typeof question.question, 'string');
+      assert.equal(typeof question.answer, 'string');
+    }
+  }
+});

@@ -1,0 +1,29 @@
+# Weihnachtsquiz
+
+Ein Jeopardy-Weihnachtsquiz mit Spieler-Buzzer, Hauptscreen und Moderator-Ansicht. Node.js 18 oder neuer wird benötigt.
+
+## Lokal starten
+
+```sh
+npm install
+npm start
+```
+
+Danach im Browser öffnen:
+
+- Spieler: `http://localhost:3000/`
+- Hauptscreen/Beamer: `http://localhost:3000/screen`
+- Moderator: `http://localhost:3000/mod?key=weihnachten`
+
+Der Moderator-Schlüssel lässt sich mit `MOD_KEY` ändern; der Port kann über `PORT` gesetzt werden. Zum Prüfen der Spiellogik: `npm test`.
+
+## Hosting auf Render
+
+1. Das Projekt als Node-Web-Service mit dem Repository verbinden.
+2. Build Command: `npm install`; Start Command: `npm start`.
+3. Als Umgebungsvariable `MOD_KEY` einen eigenen geheimen Schlüssel setzen. Render stellt `PORT` automatisch bereit.
+4. Nach dem Deploy sind `/`, `/screen` und `/mod?key=<MOD_KEY>` unter der Render-Service-URL verfügbar.
+
+## Fragen anpassen
+
+Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je fünf Stufen. Mediadateien können unter `public/media/` abgelegt und mit einem Pfad wie `/media/datei.mp3` referenziert werden.

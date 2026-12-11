@@ -1,0 +1,19 @@
+.player-page { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); background: radial-gradient(ellipse at 50% 0, #205741, var(--color-night) 72%); }
+.player-shell { width: min(100%, 29rem); text-align: center; }
+.player-header h1 { margin: .25rem 0; font: 2.5rem var(--font-display); color: var(--color-gold-bright); }
+.connection { margin: .3rem; color: var(--color-muted); font-size: .88rem; }
+.join-card { display: grid; gap: .75rem; margin-top: 2rem; padding: 1.25rem; text-align: left; background: #ffffff10; border: 1px solid #ffffff24; border-radius: var(--radius-card); }
+.join-card label { font-weight: 700; }
+.join-card input { width: 100%; padding: 1rem; color: var(--color-ink); background: #071d19; border: 1px solid #ffffff44; border-radius: .6rem; }
+.game-panel { margin-top: 1.5rem; }
+.player-status { min-height: 2rem; font-size: 1.05rem; font-weight: 700; }
+.buzzer { width: min(75vw, 18rem); aspect-ratio: 1; display: grid; place-content: center; gap: .45rem; margin: 1rem auto; border: .65rem solid #f4d184; border-radius: 50%; color: #fff7e2; background: radial-gradient(circle at 35% 25%, #f05e53, #9d1f2c 65%, #69141f); box-shadow: 0 0 0 .45rem #7b581e, 0 1rem 2rem #0008, inset 0 .5rem 1rem #ffffff35; transition: transform .12s, filter .2s, box-shadow .2s; }
+.buzzer:enabled { animation: ready-glow 1.6s ease-in-out infinite alternate; }
+.buzzer:active:not(:disabled) { transform: scale(.94); }
+.buzzer:disabled { filter: grayscale(.65); cursor: not-allowed; }
+.buzzer-icon { font-size: 3rem; }
+.buzzer span:last-child { font-size: 1.2rem; font-weight: 900; letter-spacing: .08em; }
+.player-score { color: var(--color-gold-bright); font-weight: 800; }
+.answer-buttons { display: flex; justify-content: center; gap: 1rem; }
+.answer-choice { border: 1px solid var(--color-gold); border-radius: 999px; padding: .8rem 1.5rem; color: var(--color-ink); background: var(--color-pine); font-weight: 800; }
+@keyframes ready-glow { to { box-shadow: 0 0 0 .45rem #7b581e, 0 0 2rem #ffcc6c, inset 0 .5rem 1rem #ffffff35; } }

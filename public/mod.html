@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weihnachtsquiz – Moderation</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/mod.css">
+</head>
+<body class="mod-page">
+  <header class="mod-header"><div><p class="eyebrow">WEIHNACHTSQUIZ</p><h1>Moderation</h1></div><p id="mod-connection">Verbinde …</p></header>
+  <main class="mod-layout">
+    <section class="mod-board-panel">
+      <h2>Spielfeld</h2>
+      <div id="mod-board" class="mod-board"></div>
+    </section>
+    <section id="current-question" class="current-question">
+      <div class="question-meta"><span id="mod-category" class="eyebrow">Noch keine Frage gewählt</span><strong id="mod-value"></strong></div>
+      <h2 id="mod-prompt">Wähle ein Feld auf dem Spielfeld.</h2>
+      <p id="mod-answer" class="answer-box"></p>
+      <p id="mod-notes" class="notes-box"></p>
+      <div id="mod-media" class="mod-media"></div>
+      <div id="mod-players" class="mod-players"></div>
+    </section>
+  </main>
+  <footer class="control-bar">
+    <div class="control-status"><span>Buzzert: </span><strong id="current-buzz">–</strong><span id="buzz-order"></span></div>
+    <div class="control-buttons">
+      <button id="open-buzzer" class="button button-dark">Buzzer öffnen</button>
+      <button id="right" class="button button-green">Richtig · R</button>
+      <button id="wrong" class="button button-red">Falsch</button>
+      <button id="reveal" class="button button-gold">Antwort zeigen</button>
+      <button id="undo" class="button button-dark">Undo</button>
+      <button id="new-game" class="button button-red">Neues Spiel</button>
+    </div>
+  </footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/mod.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weihnachtsquiz – Hauptscreen</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/screen.css">
+</head>
+<body class="screen-page">
+  <main class="stage">
+    <header class="stage-header">
+      <span class="garland" aria-hidden="true">✦ • ✧ • ✦ • ✧ • ✦ • ✧ • ✦</span>
+      <h1>Das große Weihnachtsquiz</h1>
+      <span class="garland" aria-hidden="true">✦ • ✧ • ✦ • ✧ • ✦ • ✧ • ✦</span>
+    </header>
+    <section id="scoreboard" class="scoreboard" aria-label="Punktestand"></section>
+    <section id="board" class="board"></section>
+    <section id="question-view" class="question-view" hidden>
+      <p id="question-category" class="eyebrow"></p>
+      <h2 id="question-prompt"></h2>
+      <div id="media-view"></div>
+      <p id="question-answer" class="question-answer" hidden></p>
+      <div id="buzz-winner" class="buzz-winner" hidden></div>
+    </section>
+    <div id="snow-layer" class="snow-layer" aria-hidden="true"></div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/screen.js"></script>
+</body>
+</html>

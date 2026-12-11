@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Battle Royale",
+    "questions": [
+      { "type": "list", "question": "Nenne drei bekannte Battle-Royale-Spiele.", "answer": "Zum Beispiel Fortnite, PUBG, Apex Legends, Fall Guys oder Call of Duty: Warzone.", "notes": "Jede gültige Antwort zählt; keine Dopplungen.", "items": ["Fortnite", "PUBG", "Apex Legends", "Fall Guys", "Call of Duty: Warzone"] },
+      { "type": "list", "question": "Nenne vier Dinge, die man in einem Battle Royale aufheben kann.", "answer": "Zum Beispiel Waffen, Munition, Schilde, Heilung, Rüstung oder Baumaterial.", "items": ["Waffen", "Munition", "Schilde", "Heilung", "Rüstung", "Baumaterial"] },
+      { "type": "list", "question": "Nenne drei typische Battle-Royale-Ausrüstungsplätze.", "answer": "Zum Beispiel Helm, Rucksack, Weste, Primärwaffe oder Sekundärwaffe.", "items": ["Helm", "Rucksack", "Weste", "Primärwaffe", "Sekundärwaffe"] },
+      { "type": "list", "question": "Nenne vier Dinge, die sich in einem schrumpfenden Spielfeld verändern können.", "answer": "Zum Beispiel sichere Zone, Laufwege, Begegnungen, verfügbare Beute oder Zeitdruck.", "items": ["Sichere Zone", "Laufwege", "Begegnungen", "Beute", "Zeitdruck"] },
+      { "type": "list", "question": "Nenne fünf Fähigkeiten, die beim Battle Royale hilfreich sind.", "answer": "Zum Beispiel Zielen, Deckung nutzen, Ressourcen verwalten, Karte lesen, Teamarbeit und Ruhe bewahren.", "items": ["Zielen", "Deckung nutzen", "Ressourcen verwalten", "Karte lesen", "Teamarbeit", "Ruhe bewahren"] }
+    ]
+  },
+  {
+    "name": "Bible Trivia",
+    "questions": [
+      { "type": "text", "question": "Wie hieß das Schiff, das Noah baute?", "answer": "Die Arche.", "notes": "1. Mose 6." },
+      { "type": "text", "question": "In welcher Stadt wurde Jesus geboren?", "answer": "Bethlehem.", "notes": "Matthäus 2,1; Lukas 2,4–7." },
+      { "type": "text", "question": "Wie viele Jünger hatte Jesus?", "answer": "Zwölf.", "notes": "Lukas 6,13." },
+      { "type": "text", "question": "Wer besiegte Goliath?", "answer": "David.", "notes": "1. Samuel 17." },
+      { "type": "text", "question": "Welcher Jünger verleugnete Jesus dreimal?", "answer": "Petrus.", "notes": "Zum Beispiel Lukas 22,54–62." }
+    ]
+  },
+  {
+    "name": "Emoji Quiz",
+    "questions": [
+      { "type": "emoji", "question": "🎅🦌🔴👃", "answer": "Rudolph, das Rentier mit der roten Nase." },
+      { "type": "emoji", "question": "❄️👸⛄", "answer": "Die Eiskönigin." },
+      { "type": "emoji", "question": "🏠🎄👦😱", "answer": "Kevin – Allein zu Haus." },
+      { "type": "emoji", "question": "👼📯🌌", "answer": "Die Verkündigung der Weihnachtsbotschaft durch einen Engel." },
+      { "type": "emoji", "question": "🎁➡️🧦🔥", "answer": "Weihnachtsgeschenke im Strumpf am Kamin." }
+    ]
+  },
+  {
+    "name": "Song reversed",
+    "questions": [
+      { "type": "audio", "question": "Höre den rückwärts abgespielten Weihnachtssong: Welches Lied ist es?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
+      { "type": "audio", "question": "Welches Lied verbirgt sich hinter dem rückwärts abgespielten Ausschnitt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
+      { "type": "audio", "question": "Erkenne das Lied im rückwärts abgespielten Klang.", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
+      { "type": "audio", "question": "Welcher Weihnachtssong wurde rückwärts abgespielt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
+      { "type": "audio", "question": "Erkenne den rückwärts abgespielten Weihnachtsklassiker.", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null }
+    ]
+  },
+  {
+    "name": "Real oder AI",
+    "questions": [
+      { "type": "image", "question": "Ist dieses Weihnachtsmotiv echt oder KI-generiert?", "answer": "Real", "notes": "Beispielrunde. Eigene Bilddatei über das Feld media eintragen.", "media": null },
+      { "type": "image", "question": "Real oder AI? Entscheide nach deinem ersten Eindruck.", "answer": "AI", "notes": "Beispielrunde. Eigene Bilddatei über das Feld media eintragen.", "media": null },
+      { "type": "image", "question": "Echte Aufnahme oder künstlich erzeugtes Bild?", "answer": "Real", "notes": "Beispielrunde.", "media": null },
+      { "type": "image", "question": "Real oder AI: Was meinst du?", "answer": "AI", "notes": "Beispielrunde.", "media": null },
+      { "type": "image", "question": "Zum Abschluss: echt fotografiert oder von einer KI erstellt?", "answer": "Real", "notes": "Beispielrunde.", "media": null }
+    ]
+  }
+]
