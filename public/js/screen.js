@@ -26,12 +26,22 @@
 
   function render(state) {
     const scoreboard = byId('scoreboard');
-    scoreboard.innerHTML = state.players.slice().sort((a, b) => b.score - a.score)
-      .map((player) => `<div class="score-card" data-player="${QuizUI.escapeHtml(player.id)}"><strong>${QuizUI.formatPoints(scoreValues.get(player.id) ?? player.score)}</strong><span>${QuizUI.escapeHtml(player.name)}</span></div>`).join('');
-    for (const player of state.players) {
-      const previous = scoreValues.get(player.id);
-      if (previous !== undefined && previous !== player.score) animateScore(player.id, previous, player.score);
-      scoreValues.set(player.id, player.score);
+    const scoreEntries = state.settings?.teamsEnabled
+      ? state.teams.map((team) => ({
+        key: `team:${team.name}`,
+        score: team.score,
+        label: team.name,
+        players: state.players.filter((player) => player.team === team.name).map((player) => player.name).join(' · ')
+      }))
+      : state.players.map((player) => ({
+        key: `player:${player.id}`, score: player.score, label: player.name, players: ''
+      }));
+    scoreboard.innerHTML = scoreEntries.slice().sort((a, b) => b.score - a.score)
+      .map((entry) => `<div class="score-card" data-score-key="${QuizUI.escapeHtml(entry.key)}"><strong>${QuizUI.formatPoints(scoreValues.get(entry.key) ?? entry.score)}</strong><span>${QuizUI.escapeHtml(entry.label)}</span>${entry.players ? `<small>${QuizUI.escapeHtml(entry.players)}</small>` : ''}</div>`).join('');
+    for (const entry of scoreEntries) {
+      const previous = scoreValues.get(entry.key);
+      if (previous !== undefined && previous !== entry.score) animateScore(entry.key, previous, entry.score);
+      scoreValues.set(entry.key, entry.score);
     }
     if (state.snow > lastSnow) makeSnow(state.snow - lastSnow);
     lastSnow = state.snow;
@@ -123,12 +133,12 @@
     byId('audio-message').textContent = `Audiofehler: ${error.message}`;
   }
 
-  function animateScore(playerId, from, to) {
-    const card = Array.from(byId('scoreboard').querySelectorAll('[data-player]'))
-      .find((candidate) => candidate.dataset.player === playerId);
+  function animateScore(scoreKey, from, to) {
+    const card = Array.from(byId('scoreboard').querySelectorAll('[data-score-key]'))
+      .find((candidate) => candidate.dataset.scoreKey === scoreKey);
     const element = card?.querySelector('strong');
     if (!element) return;
-    const previousFrame = scoreAnimations.get(playerId);
+    const previousFrame = scoreAnimations.get(scoreKey);
     if (previousFrame) cancelAnimationFrame(previousFrame);
     const started = performance.now();
     const duration = 550;
@@ -137,10 +147,10 @@
       const progress = Math.min(1, (now - started) / duration);
       const eased = 1 - (1 - progress) ** 3;
       element.textContent = QuizUI.formatPoints(Math.round(from + (to - from) * eased));
-      if (progress < 1) scoreAnimations.set(playerId, requestAnimationFrame(frame));
-      else scoreAnimations.delete(playerId);
+      if (progress < 1) scoreAnimations.set(scoreKey, requestAnimationFrame(frame));
+      else scoreAnimations.delete(scoreKey);
     }
-    scoreAnimations.set(playerId, requestAnimationFrame(frame));
+    scoreAnimations.set(scoreKey, requestAnimationFrame(frame));
   }
 
   function renderBoard(state) {

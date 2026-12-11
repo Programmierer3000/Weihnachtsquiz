@@ -12,6 +12,10 @@
   <main class="mod-layout">
     <section class="mod-board-panel">
       <h2>Spielfeld</h2>
+      <label class="team-mode-toggle">
+        <input id="team-mode" type="checkbox">
+        Teammodus · Nordpol gegen Zuckerstangen
+      </label>
       <div id="mod-board" class="mod-board"></div>
     </section>
     <section id="current-question" class="current-question">
@@ -34,6 +38,7 @@
         <p id="battle-status"></p>
       </div>
       <div id="mod-players" class="mod-players"></div>
+      <div id="mod-team-scores" class="mod-team-scores" hidden></div>
     </section>
   </main>
   <footer class="control-bar">

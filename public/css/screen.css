@@ -10,6 +10,7 @@
 .score-card { min-width: clamp(5.5rem, 10vw, 9rem); padding: var(--space-score-padding); border: 1px solid var(--color-score-outline); border-radius: var(--space-2); text-align: center; background: var(--color-score-background); }
 .score-card strong { display: block; color: var(--color-gold-bright); font-size: var(--font-stage-points); }
 .score-card span { display: block; overflow: hidden; font-size: var(--font-stage-player); text-overflow: ellipsis; white-space: nowrap; }
+.score-card small { display: block; max-width: 22ch; overflow: hidden; color: var(--color-muted); font-size: .65rem; text-overflow: ellipsis; white-space: nowrap; }
 .board { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-stage-grid); min-height: 0; padding: var(--space-2) var(--space-4) var(--space-4); }
 .category { position: relative; display: grid; grid-template-rows: minmax(3rem, .7fr) repeat(5, 1fr); gap: var(--space-film-gap); padding: var(--space-film-padding) var(--size-film-track); border: 2px solid var(--color-film-edge); border-radius: var(--space-1); background: repeating-linear-gradient(180deg, var(--color-film) 0 2px, var(--color-film-mid) 2px 5px, var(--color-film-dark) 5px 8px); box-shadow: var(--space-category-shadow); }
 .category::before, .category::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: var(--size-film-hole); background: radial-gradient(ellipse, var(--color-film-hole) 0 48%, transparent 55%) center top / 100% 1.5rem repeat-y; opacity: .88; pointer-events: none; }

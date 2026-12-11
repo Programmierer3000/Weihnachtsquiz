@@ -17,11 +17,24 @@
     <form id="join-form" class="join-card">
       <label for="player-name">Dein Name</label>
       <input id="player-name" name="name" maxlength="24" autocomplete="nickname" required>
+      <label id="join-team-label" for="join-team" hidden>Dein Team</label>
+      <select id="join-team" name="team" hidden>
+        <option value="Nordpol">Nordpol</option>
+        <option value="Zuckerstangen">Zuckerstangen</option>
+      </select>
       <button class="button button-gold" type="submit">Beitreten</button>
       <p id="join-error" class="error" role="alert"></p>
     </form>
     <section id="game-panel" class="game-panel" hidden>
       <p id="player-status" class="player-status">Warte auf die nächste Frage …</p>
+      <form id="team-form" class="team-form" hidden>
+        <label for="team-choice">Wähle dein Team</label>
+        <select id="team-choice">
+          <option value="Nordpol">Nordpol</option>
+          <option value="Zuckerstangen">Zuckerstangen</option>
+        </select>
+        <button class="button button-gold" type="submit">Team beitreten</button>
+      </form>
       <form id="battle-form" class="battle-form" hidden>
         <label for="battle-answer">Deine Antwort</label>
         <input id="battle-answer" maxlength="80" autocomplete="off" required>

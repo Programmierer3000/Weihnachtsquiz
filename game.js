@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const TEAM_NAMES = ['Nordpol', 'Zuckerstangen'];
 
 const EMPTY_STATE = () => ({
   players: [],
@@ -63,7 +64,7 @@ function createGame(questions, initialState) {
       answerRevealed: state.answerRevealed,
       snow: state.snow,
       settings: state.settings,
-      teams: state.teams,
+      teams: state.teams.map(({ name, score }) => ({ name, score })),
       battle: state.battle ? {
         active: state.battle.active,
         order: state.battle.order.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
@@ -109,12 +110,25 @@ function createGame(questions, initialState) {
     if (duplicate) return { ok: false, error: 'Dieser Name ist bereits vergeben.' };
     const player = state.players.find((entry) => entry.id === id);
     if (player) {
+      if (state.settings.teamsEnabled && !TEAM_NAMES.includes(team)) {
+        return { ok: false, error: 'Bitte wähle ein gültiges Team.' };
+      }
       player.name = normalizedName;
       player.connected = true;
-      if (state.settings.teamsEnabled && team) player.team = team;
+      if (state.settings.teamsEnabled) {
+        player.team = team;
+      } else {
+        player.team = null;
+      }
       return { ok: true, player };
     }
-    const newPlayer = { id, name: normalizedName, score: 0, connected: true, eliminated: false, team };
+    if (state.settings.teamsEnabled && !TEAM_NAMES.includes(team)) {
+      return { ok: false, error: 'Bitte wähle ein gültiges Team.' };
+    }
+    const newPlayer = {
+      id, name: normalizedName, score: 0, connected: true, eliminated: false,
+      team: state.settings.teamsEnabled ? team : null
+    };
     state.players.push(newPlayer);
     return { ok: true, player: newPlayer };
   }
@@ -126,7 +140,8 @@ function createGame(questions, initialState) {
 
   function buzzer(id) {
     const player = state.players.find((entry) => entry.id === id);
-    if (!player || !player.connected || !state.buzzerOpen || player.eliminated || state.buzzedPlayers.includes(id)) {
+    if (!player || !player.connected || !state.buzzerOpen || player.eliminated ||
+        (state.settings.teamsEnabled && !player.team) || state.buzzedPlayers.includes(id)) {
       return { ok: false };
     }
     state.buzzedPlayers.push(id);
@@ -137,7 +152,7 @@ function createGame(questions, initialState) {
 
   function submitAnswer(id, answer) {
     const player = state.players.find((entry) => entry.id === id);
-    if (!player || !player.connected || player.eliminated) {
+    if (!player || !player.connected || player.eliminated || (state.settings.teamsEnabled && !player.team)) {
       return { ok: false, error: 'Spieler nicht verfügbar.' };
     }
     if (!state.currentTile || getQuestion()?.type !== 'image' || !state.buzzerOpen || state.answerRevealed) {
@@ -152,10 +167,22 @@ function createGame(questions, initialState) {
   }
 
   function recordScore(player, delta, reason) {
+    if (state.settings.teamsEnabled) {
+      const team = state.teams.find((entry) => entry.name === player.team);
+      if (!team) return { ok: false, error: 'Spieler muss zuerst ein Team wählen.' };
+      const previous = team.score;
+      team.score += delta;
+      state.scoreHistory.push({
+        teamName: team.name, delta, previous, reason, timestamp: Date.now()
+      });
+      state.log.push({ type: 'team-score', team: team.name, delta, reason });
+      return { ok: true };
+    }
     const previous = player.score;
     player.score += delta;
     state.scoreHistory.push({ playerId: player.id, delta, previous, reason, timestamp: Date.now() });
     state.log.push({ type: 'score', player: player.name, delta, reason });
+    return { ok: true };
   }
 
   function finishBattle(winner = null) {
@@ -308,7 +335,18 @@ function createGame(questions, initialState) {
           const changes = [];
           for (const [playerId, answer] of Object.entries(state.answerVotes)) {
             const player = state.players.find((entry) => entry.id === playerId);
-            if (player && answer === question.answer) {
+            if (!player || answer !== question.answer) continue;
+            if (state.settings.teamsEnabled) {
+              const team = state.teams.find((entry) => entry.name === player.team);
+              if (!team) continue;
+              let change = changes.find((entry) => entry.teamName === team.name);
+              if (!change) {
+                change = { teamName: team.name, previous: team.score, delta: 0 };
+                changes.push(change);
+              }
+              change.delta += points;
+              team.score += points;
+            } else {
               changes.push({ playerId, previous: player.score, next: player.score + points });
               player.score += points;
             }
@@ -329,7 +367,9 @@ function createGame(questions, initialState) {
         if (state.currentTile?.categoryIndex !== 0 || question?.type !== 'list' || !Array.isArray(question.items)) {
           return { ok: false, error: 'Wähle zuerst eine Battle-Royale-Aufzählungsfrage.' };
         }
-        const order = state.players.filter((player) => player.connected && !player.eliminated).map((player) => player.id);
+        const order = state.players
+          .filter((player) => player.connected && !player.eliminated && (!state.settings.teamsEnabled || player.team))
+          .map((player) => player.id);
         if (order.length < 2) return { ok: false, error: 'Für Battle Royale müssen mindestens zwei Personen verbunden sein.' };
         if (state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] === 'played') {
           return { ok: false, error: 'Dieses Spielfeld wurde bereits gespielt.' };
@@ -403,22 +443,31 @@ function createGame(questions, initialState) {
         if (!player || !Number.isInteger(delta) || Math.abs(delta) > 10000) {
           return { ok: false, error: 'Ungültige Punkteänderung.' };
         }
-        recordScore(player, delta, 'Manuell');
-        return { ok: true };
+        return recordScore(player, delta, 'Manuell');
     },
     undo() {
         const entry = state.scoreHistory.pop();
         if (!entry) return { ok: false, error: 'Keine Punktevergabe zum Rückgängigmachen.' };
         if (entry.changes) {
           for (const change of entry.changes) {
-            const player = state.players.find((candidate) => candidate.id === change.playerId);
-            if (player) player.score = change.previous;
+            if (change.teamName) {
+              const team = state.teams.find((candidate) => candidate.name === change.teamName);
+              if (team) team.score = change.previous;
+            } else {
+              const player = state.players.find((candidate) => candidate.id === change.playerId);
+              if (player) player.score = change.previous;
+            }
           }
           state.log.push({ type: 'undo', player: 'Real oder AI' });
           return { ok: true };
         }
         const player = state.players.find((candidate) => candidate.id === entry.playerId);
-        if (player) player.score = entry.previous;
+        if (entry.teamName) {
+          const team = state.teams.find((candidate) => candidate.name === entry.teamName);
+          if (team) team.score = entry.previous;
+        } else if (player) {
+          player.score = entry.previous;
+        }
         state.log.push({ type: 'undo', player: player?.name || 'Spieler' });
         return { ok: true };
     },
@@ -439,6 +488,17 @@ function createGame(questions, initialState) {
     },
     snow() {
         state.snow += 1;
+        return { ok: true };
+    },
+    teamMode(payload) {
+        const enabled = Boolean(payload.enabled);
+        if (enabled === state.settings.teamsEnabled) return { ok: true };
+        if (state.currentTile || state.scoreHistory.length || Object.keys(state.board).length) {
+          return { ok: false, error: 'Der Teammodus kann nur vor der ersten Frage geändert werden. Starte ein neues Spiel.' };
+        }
+        state.settings.teamsEnabled = enabled;
+        state.teams = enabled ? TEAM_NAMES.map((name) => ({ name, score: 0 })) : [];
+        for (const player of state.players) player.team = null;
         return { ok: true };
     },
     newgame() {

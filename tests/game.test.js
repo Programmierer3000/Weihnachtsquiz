@@ -58,6 +58,51 @@ test('Punktevergabe kann rückgängig gemacht werden', () => {
   assert.equal(game.snapshot('mod').players[0].score, 0);
 });
 
+test('Teammodus verlangt Teamwahl und vergibt Punkte an das Team mit Undo', () => {
+  const game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
+  assert.equal(game.dispatch('teamMode', { enabled: true }).ok, true);
+  assert.equal(game.addPlayer({ id: 'a', name: 'Anna' }).ok, false);
+  assert.equal(game.addPlayer({ id: 'a', name: 'Anna', team: 'Nordpol' }).ok, true);
+  assert.equal(game.addPlayer({ id: 'b', name: 'Ben', team: 'Zuckerstangen' }).ok, true);
+
+  game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
+  game.dispatch('open', { open: true });
+  game.buzzer('a');
+  assert.equal(game.dispatch('right').ok, true);
+  assert.deepEqual(game.snapshot('screen').teams, [
+    { name: 'Nordpol', score: 100 },
+    { name: 'Zuckerstangen', score: 0 }
+  ]);
+  assert.equal(game.snapshot('screen').players[0].score, 0);
+  game.dispatch('undo');
+  assert.equal(game.snapshot('screen').teams[0].score, 0);
+});
+
+test('Teammodus lässt sich nach Beginn des Spiels nicht mehr umschalten', () => {
+  const game = createGame(questions);
+  game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
+  assert.equal(game.dispatch('teamMode', { enabled: true }).ok, false);
+  assert.equal(game.snapshot('screen').settings.teamsEnabled, false);
+});
+
+test('Real-oder-AI-Punkte gehen im Teammodus an das jeweilige Team und sind rückgängig', () => {
+  const game = createGame(questions);
+  game.dispatch('teamMode', { enabled: true });
+  game.addPlayer({ id: 'a', name: 'Anna', team: 'Nordpol' });
+  game.addPlayer({ id: 'b', name: 'Ben', team: 'Zuckerstangen' });
+  game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+  game.dispatch('open', { open: true });
+  game.submitAnswer('a', 'AI');
+  game.submitAnswer('b', 'AI');
+  game.dispatch('reveal');
+
+  assert.deepEqual(game.snapshot('screen').teams.map((team) => team.score), [100, 100]);
+  game.dispatch('undo');
+  assert.deepEqual(game.snapshot('screen').teams.map((team) => team.score), [0, 0]);
+});
+
 test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
   const game = setup();
   assert.ok(game.snapshot('screen').question.question);

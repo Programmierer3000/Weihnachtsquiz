@@ -22,7 +22,7 @@ function registerSockets(io, game, modKey) {
       playerId = result.player.id;
       socket.data.playerId = playerId;
       socket.join(`player:${playerId}`);
-      socket.emit('joined', { id: playerId, name: result.player.name });
+      socket.emit('joined', { id: playerId, name: result.player.name, team: result.player.team });
       emitState(io, game, modKey);
     });
 
