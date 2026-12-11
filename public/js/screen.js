@@ -9,6 +9,7 @@
   const scoreValues = new Map();
   const scoreAnimations = new Map();
   socket.on('state', render);
+  loadJoinQr();
   byId('enable-audio').addEventListener('click', async () => {
     try {
       audioContext = audioContext || new AudioContext();
@@ -78,6 +79,29 @@
       lastAudioCommand = state.audio.id;
       if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
       else playAudioCommand(state.audio).catch(showAudioError);
+    }
+  }
+
+  async function loadJoinQr() {
+    const message = byId('join-qr-message');
+    try {
+      const response = await fetch('/api/join-qr');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (typeof result.qrCode !== 'string' || typeof result.joinUrl !== 'string') {
+        throw new Error('Ungültige QR-Code-Antwort vom Server.');
+      }
+      const image = byId('join-qr-image');
+      image.src = result.qrCode;
+      image.hidden = false;
+      message.textContent = 'Mit Handy scannen';
+      const link = byId('join-url');
+      link.href = result.joinUrl;
+      link.textContent = new URL(result.joinUrl).host;
+      link.hidden = false;
+    } catch (error) {
+      message.textContent = 'QR-Code konnte nicht geladen werden.';
+      console.error('Beitritts-QR-Code konnte nicht geladen werden:', error);
     }
   }
 

@@ -6,6 +6,10 @@
 .stage-header::before { content: ""; position: absolute; z-index: 0; inset: 0 0 auto; height: 115%; background: radial-gradient(ellipse at 50% 0, var(--color-curtain-light) 0 42%, var(--color-curtain) 75%, transparent 78%); border-bottom: .2rem solid var(--color-gold); opacity: .92; pointer-events: none; }
 .stage-header h1 { position: relative; z-index: 1; margin: 0; color: var(--color-gold-bright); font: var(--font-stage-title) var(--font-display); text-shadow: var(--space-stage-title-shadow); }
 .garland { position: relative; z-index: 1; color: var(--color-bulb); letter-spacing: .4rem; text-shadow: 0 0 .7rem var(--color-bulb); }
+.join-qr { position: relative; z-index: 1; display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); max-width: 13rem; padding: .35rem .5rem; border: 1px solid var(--color-gold); border-radius: var(--space-2); background: var(--color-score-background); }
+.join-qr img { width: clamp(3.5rem, 6vw, 5.5rem); aspect-ratio: 1; border-radius: .2rem; background: var(--color-light); image-rendering: pixelated; }
+.join-qr strong, .join-qr a { display: block; color: var(--color-gold-bright); font-size: clamp(.6rem, .9vw, .8rem); text-align: left; }
+.join-qr a { margin-top: .2rem; color: var(--color-ink); overflow-wrap: anywhere; }
 .scoreboard { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-score-gap); margin: 0 auto var(--space-2); }
 .score-card { min-width: clamp(5.5rem, 10vw, 9rem); padding: var(--space-score-padding); border: 1px solid var(--color-score-outline); border-radius: var(--space-2); text-align: center; background: var(--color-score-background); }
 .score-card strong { display: block; color: var(--color-gold-bright); font-size: var(--font-stage-points); }
@@ -37,3 +41,4 @@
 @keyframes winner-pulse { to { transform: scale(1.06); text-shadow: 0 0 1.5rem var(--color-bulb); } }
 @keyframes snow-fall { to { transform: translate3d(var(--drift), 105vh, 0) rotate(360deg); } }
 @media (max-aspect-ratio: 4/3) { .screen-page { overflow: auto; } .stage { min-height: 96vh; } }
+@media (max-width: 900px) { .stage-header { flex-wrap: wrap; justify-content: center; } .join-qr { max-width: 11rem; } }
