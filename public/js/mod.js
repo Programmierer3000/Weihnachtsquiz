@@ -22,6 +22,10 @@
   byId('play-reversed').addEventListener('click', () => action('audio', { command: 'reverse' }));
   byId('stop-audio').addEventListener('click', () => action('audio', { command: 'stop' }));
   byId('play-original').addEventListener('click', () => action('audio', { command: 'original' }));
+  byId('start-battle').addEventListener('click', () => action('battleStart', {
+    durationSeconds: Number(byId('battle-duration').value)
+  }));
+  byId('end-battle').addEventListener('click', () => action('battleEnd'));
   byId('new-game').addEventListener('click', () => {
     if (window.confirm('Neues Spiel starten? Der Punktestand wird zurückgesetzt.')) action('newgame', { confirmed: true });
   });
@@ -39,7 +43,8 @@
       const cells = [100, 200, 300, 400, 500].map((points, row) => {
         const status = state.board[`${column}-${row}`] || '';
         const active = state.currentTile?.categoryIndex === column && state.currentTile?.levelIndex === row;
-        return `<button class="mod-tile ${status === 'played' ? 'played' : ''}" ${status === 'played' ? 'disabled' : ''} data-tile="${column}-${row}">${status === 'played' ? '❄' : points}</button>${active ? '<span aria-label="ausgewählt">●</span>' : ''}`;
+        const disabled = status === 'played' || state.battle?.active;
+        return `<button class="mod-tile ${status === 'played' ? 'played' : ''}" ${disabled ? 'disabled' : ''} data-tile="${column}-${row}">${status === 'played' ? '❄' : points}</button>${active ? '<span aria-label="ausgewählt">●</span>' : ''}`;
       }).join('');
       return `<div class="mod-category"><strong>${QuizUI.escapeHtml(category)}</strong>${cells}</div>`;
     }).join('');
@@ -92,5 +97,20 @@
     byId('mod-players').querySelectorAll('[data-kick]').forEach((button) => button.addEventListener('click', () => action('kick', { playerId: button.dataset.kick })));
     byId('audio-controls').hidden = state.question?.type !== 'audio' || !state.question.media;
     byId('play-original').hidden = !state.answerRevealed;
+    const battleQuestion = state.currentTile?.categoryIndex === 0 && state.question?.type === 'list';
+    byId('battle-controls').hidden = !battleQuestion;
+    byId('battle-controls').querySelector('label').hidden = Boolean(state.battle?.active);
+    byId('battle-duration').hidden = Boolean(state.battle?.active);
+    byId('start-battle').hidden = Boolean(state.battle);
+    byId('end-battle').hidden = !state.battle?.active;
+    byId('battle-status').textContent = state.battle
+      ? state.battle.active
+        ? `${state.battle.currentPlayer} ist an der Reihe (${state.battle.timeLeft} Sek.) · ${state.battle.answers.length} Antworten`
+        : state.battle.winner ? `Gewonnen: ${state.battle.winner}` : 'Runde beendet.'
+      : '';
+    byId('open-buzzer').hidden = Boolean(battleQuestion) || imageQuestion;
+    byId('right').hidden = Boolean(battleQuestion) || imageQuestion;
+    byId('wrong').hidden = Boolean(battleQuestion) || imageQuestion;
+    byId('reveal').hidden = Boolean(state.battle?.active);
   }
 })();

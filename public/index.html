@@ -22,6 +22,11 @@
     </form>
     <section id="game-panel" class="game-panel" hidden>
       <p id="player-status" class="player-status">Warte auf die nächste Frage …</p>
+      <form id="battle-form" class="battle-form" hidden>
+        <label for="battle-answer">Deine Antwort</label>
+        <input id="battle-answer" maxlength="80" autocomplete="off" required>
+        <button class="button button-gold" type="submit">Antwort abschicken</button>
+      </form>
       <div class="answer-buttons" hidden>
         <button class="answer-choice" data-answer="Real">Real</button>
         <button class="answer-choice" data-answer="AI">AI</button>

@@ -26,6 +26,13 @@
         <button id="stop-audio" class="button button-dark">Stopp</button>
         <button id="play-original" class="button button-gold" hidden>Original abspielen</button>
       </div>
+      <div id="battle-controls" class="battle-controls" hidden>
+        <label for="battle-duration">Timer pro Zug (Sekunden)</label>
+        <input id="battle-duration" type="number" min="5" max="60" value="15">
+        <button id="start-battle" class="button button-gold">Battle Royale starten</button>
+        <button id="end-battle" class="button button-red" hidden>Runde beenden</button>
+        <p id="battle-status"></p>
+      </div>
       <div id="mod-players" class="mod-players"></div>
     </section>
   </main>

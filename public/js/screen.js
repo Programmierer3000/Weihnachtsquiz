@@ -52,6 +52,7 @@
     byId('vote-summary').textContent = state.answerSummary
       ? `Abstimmung · Real: ${state.answerSummary.Real} · AI: ${state.answerSummary.AI}`
       : '';
+    renderBattle(state);
     byId('buzz-winner').hidden = !state.currentBuzz;
     byId('buzz-winner').textContent = state.currentBuzz ? `✦ ${state.currentBuzz} buzzert zuerst! ✦` : '';
     const media = byId('media-view');
@@ -68,6 +69,28 @@
       if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
       else playAudioCommand(state.audio).catch(showAudioError);
     }
+  }
+
+  function renderBattle(state) {
+    const display = byId('battle-display');
+    display.hidden = !state.battle;
+    if (!state.battle) return;
+    const battle = state.battle;
+    byId('battle-turn').textContent = battle.active
+      ? `${battle.currentPlayer} ist am Zug · ${battle.timeLeft} Sekunden`
+      : 'Battle Royale beendet';
+    byId('battle-time').textContent = battle.active
+      ? `Reihenfolge: ${battle.order.join(' → ')}`
+      : '';
+    byId('battle-winner').textContent = battle.winner
+      ? `Gewonnen: ${battle.winner}`
+      : battle.active ? '' : 'Keine Person hat gewonnen.';
+    const answers = byId('battle-answers');
+    answers.replaceChildren(...battle.answers.map((answer) => {
+      const item = document.createElement('li');
+      item.textContent = `${answer.player}: ${answer.text}`;
+      return item;
+    }));
   }
 
   async function playAudioCommand(command) {

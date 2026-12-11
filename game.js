@@ -64,7 +64,19 @@ function createGame(questions, initialState) {
       snow: state.snow,
       settings: state.settings,
       teams: state.teams,
-      battle: state.battle,
+      battle: state.battle ? {
+        active: state.battle.active,
+        order: state.battle.order.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
+        currentPlayer: state.players.find((player) => player.id === state.battle.currentPlayerId)?.name || null,
+        currentPlayerId: view === 'mod' ? state.battle.currentPlayerId : null,
+        isMyTurn: view === 'player' && playerId === state.battle.currentPlayerId,
+        timeLeft: state.battle.active ? Math.max(0, Math.ceil((state.battle.deadline - Date.now()) / 1000)) : 0,
+        answers: state.battle.answers.map(({ playerId: id, text }) => ({
+          player: state.players.find((entry) => entry.id === id)?.name || 'Spieler',
+          text
+        })),
+        winner: state.players.find((player) => player.id === state.battle.winnerId)?.name || null
+      } : null,
       audio: state.audio,
       answerVotes: view === 'mod' ? Object.entries(state.answerVotes).map(([id, answer]) => ({
         name: state.players.find((player) => player.id === id)?.name || 'Entfernter Spieler',
@@ -146,6 +158,92 @@ function createGame(questions, initialState) {
     state.log.push({ type: 'score', player: player.name, delta, reason });
   }
 
+  function finishBattle(winner = null) {
+    const battle = state.battle;
+    battle.active = false;
+    battle.currentPlayerId = null;
+    battle.deadline = 0;
+    battle.winnerId = winner?.id || null;
+    state.answerRevealed = true;
+    state.buzzerOpen = false;
+    if (state.currentTile) {
+      state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] = 'played';
+    }
+    if (winner) recordScore(winner, (state.currentTile.levelIndex + 1) * 100, 'Battle Royale');
+  }
+
+  function advanceBattle(now = Date.now()) {
+    const battle = state.battle;
+    const remaining = battle.order
+      .map((id) => state.players.find((player) => player.id === id))
+      .filter((player) => player && !player.eliminated);
+    if (remaining.length <= 1) {
+      finishBattle(remaining[0] || null);
+      return;
+    }
+    for (let offset = 1; offset <= battle.order.length; offset += 1) {
+      const index = (battle.turnIndex + offset) % battle.order.length;
+      const player = state.players.find((entry) => entry.id === battle.order[index]);
+      if (player && !player.eliminated) {
+        battle.turnIndex = index;
+        battle.currentPlayerId = player.id;
+        battle.deadline = now + battle.durationSeconds * 1000;
+        battle.lastPublishedSecond = battle.durationSeconds;
+        return;
+      }
+    }
+    finishBattle();
+  }
+
+  function submitBattleAnswer(playerId, answer) {
+    const battle = state.battle;
+    const player = state.players.find((entry) => entry.id === playerId);
+    if (!battle?.active || !player || !player.connected || player.eliminated) {
+      return { ok: false, error: 'Es läuft gerade kein Battle-Royale-Zug für dich.' };
+    }
+    if (battle.currentPlayerId !== playerId) {
+      return { ok: false, error: 'Du bist gerade nicht an der Reihe.' };
+    }
+    if (Date.now() >= battle.deadline) {
+      advanceBattleTime(Date.now());
+      return { ok: false, error: 'Deine Zeit ist abgelaufen.' };
+    }
+
+    const response = typeof answer === 'string' ? answer.trim().replace(/\s+/g, ' ') : '';
+    const items = getQuestion()?.items || [];
+    const normalized = response.toLocaleLowerCase('de');
+    const correctItem = items.find((item) => item.toLocaleLowerCase('de') === normalized);
+    const alreadySaid = battle.answers.some((entry) => entry.text.toLocaleLowerCase('de') === normalized);
+    if (correctItem && !alreadySaid && response.length <= 80) {
+      battle.answers.push({ playerId, text: correctItem });
+      advanceBattle();
+      return { ok: true, eliminated: false };
+    }
+
+    player.eliminated = true;
+    state.log.push({ type: 'battle-out', player: player.name, answer: response });
+    advanceBattle();
+    return { ok: true, eliminated: true };
+  }
+
+  function advanceBattleTime(now = Date.now()) {
+    const battle = state.battle;
+    if (!battle?.active) return false;
+    if (now >= battle.deadline) {
+      const player = state.players.find((entry) => entry.id === battle.currentPlayerId);
+      if (player) {
+        player.eliminated = true;
+        state.log.push({ type: 'battle-timeout', player: player.name });
+      }
+      advanceBattle(now);
+      return true;
+    }
+    const seconds = Math.ceil((battle.deadline - now) / 1000);
+    if (seconds === battle.lastPublishedSecond) return false;
+    battle.lastPublishedSecond = seconds;
+    return true;
+  }
+
   function stopAudioPlayback() {
     if (state.audio && state.audio.command !== 'stop') {
       state.audio = { ...state.audio, command: 'stop', id: Date.now() + Math.random() };
@@ -156,6 +254,7 @@ function createGame(questions, initialState) {
     tile(payload) {
         const categoryIndex = Number(payload.categoryIndex);
         const levelIndex = Number(payload.levelIndex);
+        if (state.battle?.active) return { ok: false, error: 'Beende zuerst die Battle-Royale-Runde.' };
         if (!questions[categoryIndex]?.questions?.[levelIndex]) return { ok: false, error: 'Ungültiges Spielfeld.' };
         const key = `${categoryIndex}-${levelIndex}`;
         if (state.board[key]) return { ok: false, error: 'Dieses Feld wurde bereits gespielt.' };
@@ -172,6 +271,7 @@ function createGame(questions, initialState) {
         return { ok: true };
     },
     board() {
+        if (state.battle?.active) return { ok: false, error: 'Beende zuerst die Battle-Royale-Runde.' };
         stopAudioPlayback();
         if (state.currentTile) delete state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`];
         state.currentTile = null;
@@ -186,6 +286,10 @@ function createGame(questions, initialState) {
     },
     open(payload) {
         if (!state.currentTile) return { ok: false, error: 'Wähle zuerst ein Spielfeld.' };
+        if (state.battle?.active) return { ok: false, error: 'Der Buzzer ist während Battle Royale gesperrt.' };
+        if (state.currentTile.categoryIndex === 0 && getQuestion()?.type === 'list') {
+          return { ok: false, error: 'Starte für diese Frage die Battle-Royale-Runde.' };
+        }
         state.buzzerOpen = Boolean(payload.open);
         if (state.buzzerOpen) {
           state.buzzOrder = [];
@@ -196,6 +300,7 @@ function createGame(questions, initialState) {
     },
     reveal() {
         if (!state.currentTile) return { ok: false, error: 'Keine Frage ausgewählt.' };
+        if (state.battle?.active) return { ok: false, error: 'Beende zuerst die Battle-Royale-Runde.' };
         if (state.answerRevealed) return { ok: true };
         const question = getQuestion();
         if (question?.type === 'image') {
@@ -216,6 +321,44 @@ function createGame(questions, initialState) {
           state.buzzerOpen = false;
         }
         state.answerRevealed = true;
+        return { ok: true };
+    },
+    battleStart(payload) {
+        const question = getQuestion();
+        if (state.battle?.active) return { ok: false, error: 'Die Battle-Royale-Runde läuft bereits.' };
+        if (state.currentTile?.categoryIndex !== 0 || question?.type !== 'list' || !Array.isArray(question.items)) {
+          return { ok: false, error: 'Wähle zuerst eine Battle-Royale-Aufzählungsfrage.' };
+        }
+        const order = state.players.filter((player) => player.connected && !player.eliminated).map((player) => player.id);
+        if (order.length < 2) return { ok: false, error: 'Für Battle Royale müssen mindestens zwei Personen verbunden sein.' };
+        if (state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] === 'played') {
+          return { ok: false, error: 'Dieses Spielfeld wurde bereits gespielt.' };
+        }
+        const durationSeconds = Number(payload.durationSeconds);
+        if (!Number.isInteger(durationSeconds) || durationSeconds < 5 || durationSeconds > 60) {
+          return { ok: false, error: 'Der Timer muss zwischen 5 und 60 Sekunden liegen.' };
+        }
+        state.buzzerOpen = false;
+        state.answerRevealed = false;
+        state.battle = {
+          active: true,
+          order,
+          turnIndex: 0,
+          currentPlayerId: order[0],
+          durationSeconds,
+          deadline: Date.now() + durationSeconds * 1000,
+          lastPublishedSecond: durationSeconds,
+          answers: [],
+          winnerId: null
+        };
+        return { ok: true };
+    },
+    battleEnd() {
+        if (!state.battle?.active) return { ok: false, error: 'Es läuft keine Battle-Royale-Runde.' };
+        const remaining = state.battle.order
+          .map((id) => state.players.find((player) => player.id === id))
+          .filter((player) => player && !player.eliminated);
+        finishBattle(remaining.length === 1 ? remaining[0] : null);
         return { ok: true };
     },
     audio(payload) {
@@ -283,11 +426,13 @@ function createGame(questions, initialState) {
         const player = state.players.find((entry) => entry.id === payload.playerId);
         if (!player) return { ok: false, error: 'Spieler nicht gefunden.' };
         player.eliminated = true;
+        if (state.battle?.active && state.battle.currentPlayerId === player.id) advanceBattle();
         return { ok: true };
     },
     kick(payload) {
         const before = state.players.length;
         state.players = state.players.filter((entry) => entry.id !== payload.playerId);
+        if (state.battle?.active && state.battle.currentPlayerId === payload.playerId) advanceBattle();
         return before === state.players.length
           ? { ok: false, error: 'Spieler nicht gefunden.' }
           : { ok: true };
@@ -317,7 +462,7 @@ function createGame(questions, initialState) {
   }
 
   return {
-    addPlayer, buzzer, submitAnswer, disconnectPlayer, dispatch, getQuestionData, snapshot,
+    addPlayer, buzzer, submitAnswer, submitBattleAnswer, advanceBattleTime, disconnectPlayer, dispatch, getQuestionData, snapshot,
     getState: () => structuredClone(state)
   };
 }

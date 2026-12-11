@@ -26,6 +26,9 @@
 .question-image { max-width: min(80vw, 68rem); max-height: 45vh; border: var(--size-frame) ridge var(--color-gold); border-radius: var(--space-2); box-shadow: var(--shadow-card); object-fit: contain; }
 .question-answer { padding: var(--space-3) var(--space-4); color: var(--color-pine); background: var(--color-gold-bright); border-radius: var(--radius-card); font-size: clamp(1.3rem, 3vw, 2.5rem); font-weight: 800; }
 .vote-summary { color: var(--color-gold-bright); font-size: clamp(1rem, 2vw, 1.5rem); font-weight: 800; }
+.battle-display { width: min(90%, 54rem); padding: var(--space-3); border: 1px solid var(--color-gold); border-radius: var(--radius-card); background: var(--color-score-background); font-size: clamp(1rem, 2vw, 1.5rem); }
+.battle-display ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); padding: 0; list-style: none; }
+.battle-display li { padding: .45rem .8rem; border-radius: 999px; color: var(--color-pine); background: var(--color-gold-bright); font-weight: 800; }
 .buzz-winner { color: var(--color-gold-bright); font-size: clamp(1.5rem, 4vw, 3.5rem); font-weight: 900; animation: winner-pulse .9s infinite alternate; }
 .snow-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .snowflake { position: absolute; top: -1rem; color: var(--color-light); opacity: .8; animation: snow-fall linear forwards; will-change: transform; }

@@ -1,4 +1,9 @@
 function registerSockets(io, game, modKey) {
+  const battleTimer = setInterval(() => {
+    if (game.advanceBattleTime()) emitState(io, game, modKey);
+  }, 250);
+  battleTimer.unref();
+
   io.on('connection', (socket) => {
     const isModerator = socket.handshake.auth?.key === modKey;
     let playerId = null;
@@ -34,6 +39,18 @@ function registerSockets(io, game, modKey) {
       const result = game.submitAnswer(playerId, answer);
       if (!result.ok) return socket.emit('player-error', result.error);
       socket.emit('answer-accepted', { answer: result.answer });
+      emitState(io, game, modKey);
+    });
+
+    socket.on('battle-answer', (answer) => {
+      if (!playerId) return socket.emit('player-error', 'Bitte zuerst einen Namen eingeben.');
+      const result = game.submitBattleAnswer(playerId, answer);
+      if (!result.ok) {
+        socket.emit('player-error', result.error);
+        emitState(io, game, modKey);
+        return;
+      }
+      socket.emit('battle-result', { eliminated: result.eliminated });
       emitState(io, game, modKey);
     });
 

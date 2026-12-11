@@ -6,6 +6,7 @@
   const input = byId('player-name');
   const buzzer = byId('buzzer');
   const label = byId('buzzer-label');
+  const battleForm = byId('battle-form');
   const storageId = 'weihnachtsquiz-player-id';
   let playerId = localStorage.getItem(storageId);
   let joined = false;
@@ -59,6 +60,11 @@
     buzzer.disabled = true;
     socket.emit('buzz');
   });
+  battleForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    socket.emit('battle-answer', byId('battle-answer').value);
+    byId('battle-answer').value = '';
+  });
   document.querySelectorAll('.answer-choice').forEach((button) => {
     button.addEventListener('click', () => socket.emit('answer', button.dataset.answer));
   });
@@ -68,9 +74,11 @@
     const self = state.players.find((player) => player.id === playerId);
     byId('player-score').textContent = self ? `${self.name} · ${QuizUI.formatPoints(self.score)} Punkte` : '';
     const imageQuestion = state.question?.type === 'image';
+    const battleQuestion = state.currentTile?.categoryIndex === 0 && state.question?.type === 'list';
     const choices = document.querySelector('.answer-buttons');
     choices.hidden = !imageQuestion || !state.buzzerOpen || state.answerRevealed;
-    buzzer.hidden = imageQuestion;
+    battleForm.hidden = !battleQuestion || !state.battle?.active || !state.battle.isMyTurn;
+    buzzer.hidden = imageQuestion || battleQuestion;
     document.querySelectorAll('.answer-choice').forEach((button) => {
       button.disabled = Boolean(state.playerAnswer) || Boolean(self?.eliminated);
     });
@@ -88,6 +96,14 @@
       ? `Deine Antwort „${state.playerAnswer}“ ist gespeichert.`
       : self?.eliminated
       ? 'Du bist ausgeschieden.'
+      : state.battle?.active
+        ? state.battle.isMyTurn
+          ? `Du bist dran · ${state.battle.timeLeft} Sekunden`
+          : `${state.battle.currentPlayer} ist dran · ${state.battle.timeLeft} Sekunden`
+        : state.battle
+          ? state.battle.winner ? `Gewonnen: ${state.battle.winner}` : 'Battle Royale beendet.'
+          : battleQuestion
+            ? 'Warte auf den Start der Battle-Royale-Runde.'
       : accepted ? 'Dein Buzzer ist registriert.' : state.buzzerOpen ? 'Jetzt schnell sein!' : 'Warte auf die nächste Frage …';
   }
 })();

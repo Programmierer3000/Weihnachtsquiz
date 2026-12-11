@@ -31,3 +31,5 @@ Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je f
 Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Ein Klick auf „Ton für den Beamer aktivieren“ ist nötig, damit der Browser die Wiedergabe erlaubt. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
 
 In der Kategorie „Real oder AI“ gibt der Moderator die Abstimmung frei. Jede Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken werden richtige Antworten mit den Feldpunkten belohnt. Das mitgelieferte SVG ist ein künstlich erzeugtes Demobild; echte Foto-Beispiele kannst du mit passenden lokalen Dateien ergänzen.
+
+Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer pro Zug auf 5 bis 60 Sekunden ein. Die Spielenden nennen reihum unterschiedliche Antworten aus der hinterlegten `items`-Liste; eine falsche oder doppelte Antwort sowie ein abgelaufener Timer scheiden die Person aus. Die letzte verbleibende Person erhält die Feldpunkte.

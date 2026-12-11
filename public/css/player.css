@@ -7,6 +7,8 @@
 .join-card input { width: 100%; padding: 1rem; color: var(--color-ink); background: #071d19; border: 1px solid #ffffff44; border-radius: .6rem; }
 .game-panel { margin-top: 1.5rem; }
 .player-status { min-height: 2rem; font-size: 1.05rem; font-weight: 700; }
+.battle-form { display: grid; gap: .75rem; margin: 1rem auto; padding: 1rem; text-align: left; border: 1px solid #e8bd6280; border-radius: var(--radius-card); background: #ffffff10; }
+.battle-form input { width: 100%; padding: 1rem; color: var(--color-ink); background: #071d19; border: 1px solid #ffffff44; border-radius: .6rem; }
 .buzzer { width: min(75vw, 18rem); aspect-ratio: 1; display: grid; place-content: center; gap: .45rem; margin: 1rem auto; border: .65rem solid #f4d184; border-radius: 50%; color: #fff7e2; background: radial-gradient(circle at 35% 25%, #f05e53, #9d1f2c 65%, #69141f); box-shadow: 0 0 0 .45rem #7b581e, 0 1rem 2rem #0008, inset 0 .5rem 1rem #ffffff35; transition: transform .12s, filter .2s, box-shadow .2s; }
 .buzzer:enabled { animation: ready-glow 1.6s ease-in-out infinite alternate; }
 .buzzer:active:not(:disabled) { transform: scale(.94); }

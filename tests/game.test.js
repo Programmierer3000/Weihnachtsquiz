@@ -8,7 +8,7 @@ function setup() {
   const game = createGame(questions);
   game.addPlayer({ id: 'a', name: 'Anna' });
   game.addPlayer({ id: 'b', name: 'Ben' });
-  game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 });
+  game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
   game.dispatch('open', { open: true });
   return game;
 }
@@ -27,7 +27,7 @@ test('Richtig vergibt Feldpunkte, schließt das Feld und deckt die Antwort auf',
   assert.equal(game.dispatch('right').ok, true);
   const state = game.snapshot('mod');
   assert.equal(state.players[0].score, 100);
-  assert.equal(state.board['0-0'], 'played');
+  assert.equal(state.board['1-0'], 'played');
   assert.equal(state.answerRevealed, true);
 });
 
@@ -62,9 +62,9 @@ test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
   const game = setup();
   assert.ok(game.snapshot('screen').question.question);
   assert.equal(game.snapshot('screen').question.answer, null);
-  assert.equal(game.snapshot('mod').question.answer, 'Zum Beispiel Fortnite, PUBG, Apex Legends, Fall Guys oder Call of Duty: Warzone.');
+  assert.equal(game.snapshot('mod').question.answer, 'Die Arche.');
   game.dispatch('reveal');
-  assert.equal(game.snapshot('screen').question.answer.includes('Fortnite'), true);
+  assert.equal(game.snapshot('screen').question.answer, 'Die Arche.');
 });
 
 test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Auflösung', () => {
@@ -103,6 +103,35 @@ test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus',
   game.dispatch('undo');
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 0);
   assert.equal(game.submitAnswer('b', 'AI').ok, false);
+});
+
+test('Battle Royale ordnet Züge, eliminiert falsche Antworten und beendet Timer ab', () => {
+  const game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
+  game.addPlayer({ id: 'c', name: 'Chris' });
+  game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 });
+
+  assert.equal(game.dispatch('battleStart', { durationSeconds: 4 }).ok, false);
+  assert.equal(game.dispatch('battleStart', { durationSeconds: 5 }).ok, true);
+  assert.equal(game.snapshot('player', 'a').battle.isMyTurn, true);
+  assert.equal(game.snapshot('screen').question.items, null);
+  assert.equal(game.dispatch('reveal').ok, false);
+  assert.equal(game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 }).ok, false);
+  assert.deepEqual(game.submitBattleAnswer('a', 'Fortnite'), { ok: true, eliminated: false });
+  assert.equal(game.snapshot('screen').battle.currentPlayer, 'Ben');
+  assert.deepEqual(game.snapshot('screen').battle.answers, [{ player: 'Anna', text: 'Fortnite' }]);
+
+  assert.deepEqual(game.submitBattleAnswer('b', 'Nicht im Spiel'), { ok: true, eliminated: true });
+  assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').eliminated, true);
+  const deadline = game.getState().battle.deadline;
+  assert.equal(game.advanceBattleTime(deadline + 1), true);
+
+  const result = game.snapshot('screen');
+  assert.equal(result.battle.active, false);
+  assert.equal(result.battle.winner, 'Anna');
+  assert.equal(result.question.items.length, 5);
+  assert.equal(result.players.find((player) => player.id === 'a').score, 100);
 });
 
 test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', () => {
