@@ -38,6 +38,8 @@ Der Moderator kann den Teammodus vor der ersten Frage ein- oder ausschalten. Bei
 
 Der Hauptscreen zeigt einen lokal auf dem Server erzeugten QR-Code zur Beitrittsseite. Für ein lokales Spiel sollte der Hauptscreen über die LAN-Adresse des Rechners geöffnet werden (zum Beispiel `http://192.168.1.20:3000/screen`), damit Handys dieselbe Adresse im QR-Code erreichen können. Online verwendet der Code automatisch die Service-Adresse.
 
+Wenn ein Feld aufgelöst wird, kehrt der Beamer kurz zum Spielfeld zurück: Ein Schneeball trifft das Feld, das anschließend dauerhaft dunkel mit ❄ als gespielt markiert ist. Die Trefferanimation wird bei Neuladen nicht erneut abgespielt.
+
 ## Spielstand sichern
 
 Der Server speichert den Spielstand nach Änderungen atomar in `data/game-state.json` und lädt ihn beim Start wieder. Spieler werden nach einem Neustart als offline angezeigt und können sich mit ihrem gespeicherten Namen wieder verbinden. Der Speicherort kann über `STATE_PATH` geändert werden. Auf Render ist das Dateisystem standardmäßig nicht dauerhaft; für Erhalt über Deployments hinweg muss ein Persistent Disk eingebunden und `STATE_PATH` auf dessen Mount-Pfad gesetzt werden.

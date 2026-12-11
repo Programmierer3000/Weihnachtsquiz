@@ -8,6 +8,13 @@
   let pendingAudioCommand = null;
   const scoreValues = new Map();
   const scoreAnimations = new Map();
+  const tileEffectDuration = 2200;
+  const snowballFlightDuration = 650;
+  let latestState = null;
+  let hasInitialState = false;
+  let lastTileEffectId = null;
+  let activeTileEffect = null;
+  let tileEffectTimers = [];
   socket.on('state', render);
   loadJoinQr();
   byId('enable-audio').addEventListener('click', async () => {
@@ -26,6 +33,29 @@
   });
 
   function render(state) {
+    latestState = state;
+    let launchSnowball = false;
+    if (!hasInitialState) {
+      hasInitialState = true;
+      lastTileEffectId = state.tileEffect?.id ?? null;
+      if (isCurrentTilePlayed(state)) {
+        const { categoryIndex, levelIndex } = state.currentTile;
+        activeTileEffect = {
+          id: state.tileEffect?.id ?? `restored-${categoryIndex}-${levelIndex}`,
+          categoryIndex,
+          levelIndex,
+          phase: 'settled'
+        };
+        scheduleTileEffectEnd(activeTileEffect.id, tileEffectDuration);
+      }
+    } else if (state.tileEffect?.id != null && state.tileEffect.id !== lastTileEffectId) {
+      lastTileEffectId = state.tileEffect.id;
+      clearTileEffectTimers();
+      byId('snowball-layer').replaceChildren();
+      activeTileEffect = { ...state.tileEffect, phase: 'flight' };
+      launchSnowball = true;
+    }
+
     const scoreboard = byId('scoreboard');
     const scoreEntries = state.settings?.teamsEnabled
       ? state.teams.map((team) => ({
@@ -46,13 +76,24 @@
     }
     if (state.snow > lastSnow) makeSnow(state.snow - lastSnow);
     lastSnow = state.snow;
-    const active = Boolean(state.currentTile);
-    byId('board').hidden = active;
-    byId('question-view').hidden = !active;
-    if (!active) {
-      renderBoard(state);
-      return;
+    const showBoard = !state.currentTile || Boolean(activeTileEffect);
+    byId('board').hidden = !showBoard;
+    byId('question-view').hidden = showBoard;
+    if (showBoard) {
+      renderBoard(state, activeTileEffect);
+    } else {
+      renderQuestion(state);
     }
+    if (launchSnowball) animateSnowball(activeTileEffect);
+    if (state.audio && state.audio.id !== lastAudioCommand) {
+      lastAudioCommand = state.audio.id;
+      if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
+      else playAudioCommand(state.audio).catch(showAudioError);
+    }
+  }
+
+  function renderQuestion(state) {
+    if (!state.currentTile) return;
     const { categoryIndex, levelIndex } = state.currentTile;
     byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte`;
     byId('question-prompt').textContent = state.question?.question || '';
@@ -75,11 +116,61 @@
       image.className = 'question-image';
       media.append(image);
     }
-    if (state.audio && state.audio.id !== lastAudioCommand) {
-      lastAudioCommand = state.audio.id;
-      if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
-      else playAudioCommand(state.audio).catch(showAudioError);
+  }
+
+  function isCurrentTilePlayed(state) {
+    if (!state.currentTile || !state.answerRevealed) return false;
+    const { categoryIndex, levelIndex } = state.currentTile;
+    return state.board[`${categoryIndex}-${levelIndex}`] === 'played';
+  }
+
+  function clearTileEffectTimers() {
+    for (const timer of tileEffectTimers) window.clearTimeout(timer);
+    tileEffectTimers = [];
+  }
+
+  function scheduleTileEffectEnd(effectId, delay) {
+    tileEffectTimers.push(window.setTimeout(() => {
+      if (activeTileEffect?.id !== effectId) return;
+      activeTileEffect = null;
+      if (latestState) render(latestState);
+    }, delay));
+  }
+
+  function animateSnowball(effect) {
+    const key = `${effect.categoryIndex}-${effect.levelIndex}`;
+    const target = byId('board').querySelector(`[data-tile-key="${key}"]`);
+    if (!target) {
+      activeTileEffect.phase = 'impact';
+      renderBoard(latestState, activeTileEffect);
+      scheduleTileEffectEnd(effect.id, tileEffectDuration);
+      return;
     }
+
+    const targetRect = target.getBoundingClientRect();
+    const sourceRect = byId('scoreboard').getBoundingClientRect();
+    const stageRect = byId('stage').getBoundingClientRect();
+    const sourceX = sourceRect.width ? sourceRect.left + sourceRect.width / 2 : stageRect.left + stageRect.width / 2;
+    const sourceY = sourceRect.height ? sourceRect.top + sourceRect.height / 2 : stageRect.top + stageRect.height * .18;
+    const targetX = targetRect.left + targetRect.width / 2;
+    const targetY = targetRect.top + targetRect.height / 2;
+    const snowball = document.createElement('span');
+    snowball.className = 'snowball-projectile';
+    snowball.textContent = '❄';
+    snowball.style.left = `${sourceX}px`;
+    snowball.style.top = `${sourceY}px`;
+    snowball.style.setProperty('--travel-x', `${targetX - sourceX}px`);
+    snowball.style.setProperty('--travel-y', `${targetY - sourceY}px`);
+    byId('snowball-layer').append(snowball);
+    window.setTimeout(() => snowball.remove(), snowballFlightDuration + 80);
+
+    tileEffectTimers.push(window.setTimeout(() => {
+      if (activeTileEffect?.id !== effect.id) return;
+      activeTileEffect.phase = 'impact';
+      render(latestState);
+      makeSnowImpact(targetX, targetY);
+    }, snowballFlightDuration));
+    scheduleTileEffectEnd(effect.id, tileEffectDuration);
   }
 
   async function loadJoinQr() {
@@ -177,15 +268,37 @@
     scoreAnimations.set(scoreKey, requestAnimationFrame(frame));
   }
 
-  function renderBoard(state) {
+  function renderBoard(state, effect = null) {
     const board = byId('board');
-    board.innerHTML = state.categories.map((category, column) => {
+    const targetKey = effect ? `${effect.categoryIndex}-${effect.levelIndex}` : null;
+    const markup = state.categories.map((category, column) => {
       const tiles = [100, 200, 300, 400, 500].map((points, row) => {
-        const status = state.board[`${column}-${row}`] || '';
-        return `<div class="tile ${status === 'played' ? 'played' : ''}">${status === 'played' ? '' : points}</div>`;
+        const key = `${column}-${row}`;
+        const isPlayed = state.board[key] === 'played' && !(key === targetKey && effect.phase === 'flight');
+        const impacted = key === targetKey && effect.phase === 'impact';
+        return `<div class="tile ${isPlayed ? 'played' : ''}${impacted ? ' tile-impact' : ''}" data-tile-key="${key}">${isPlayed ? '' : points}</div>`;
       }).join('');
       return `<section class="category"><h2>${QuizUI.escapeHtml(category)}</h2>${tiles}</section>`;
     }).join('');
+    if (board.innerHTML !== markup) board.innerHTML = markup;
+  }
+
+  function makeSnowImpact(x, y) {
+    const layer = byId('snowball-layer');
+    const flakes = 8;
+    for (let index = 0; index < flakes; index += 1) {
+      const angle = (Math.PI * 2 * index) / flakes;
+      const distance = 28 + Math.random() * 32;
+      const flake = document.createElement('span');
+      flake.className = 'snow-impact-flake';
+      flake.textContent = index % 2 ? '✦' : '❄';
+      flake.style.left = `${x}px`;
+      flake.style.top = `${y}px`;
+      flake.style.setProperty('--burst-x', `${Math.cos(angle) * distance}px`);
+      flake.style.setProperty('--burst-y', `${Math.sin(angle) * distance}px`);
+      layer.append(flake);
+      window.setTimeout(() => flake.remove(), 750);
+    }
   }
 
   function makeSnow(count) {

@@ -28,6 +28,8 @@ test('Richtig vergibt Feldpunkte, schließt das Feld und deckt die Antwort auf',
   const state = game.snapshot('mod');
   assert.equal(state.players[0].score, 100);
   assert.equal(state.board['1-0'], 'played');
+  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 1, categoryIndex: 1, levelIndex: 0 });
+  assert.equal(game.snapshot('player', 'a').tileEffect, null);
   assert.equal(state.answerRevealed, true);
 });
 
@@ -112,6 +114,19 @@ test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
   assert.equal(game.snapshot('screen').question.answer, 'Die Arche.');
 });
 
+test('Antwort aufdecken markiert das Feld einmalig als gespielt und Board löscht es nicht', () => {
+  const game = setup();
+  assert.equal(game.dispatch('reveal').ok, true);
+  const firstEffect = game.snapshot('screen').tileEffect;
+  assert.deepEqual(firstEffect, { id: 1, categoryIndex: 1, levelIndex: 0 });
+  assert.equal(game.snapshot('screen').board['1-0'], 'played');
+
+  game.dispatch('reveal');
+  assert.deepEqual(game.snapshot('screen').tileEffect, firstEffect);
+  game.dispatch('board');
+  assert.equal(game.snapshot('screen').board['1-0'], 'played');
+});
+
 test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Auflösung', () => {
   const game = createGame(questions);
   assert.equal(game.dispatch('audio', { command: 'reverse' }).ok, false);
@@ -143,6 +158,8 @@ test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus',
   game.dispatch('reveal');
   assert.equal(game.snapshot('screen').question.answer, 'AI');
   assert.deepEqual(game.snapshot('screen').answerSummary, { Real: 1, AI: 1 });
+  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 1, categoryIndex: 4, levelIndex: 0 });
+  assert.equal(game.snapshot('screen').board['4-0'], 'played');
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 100);
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').score, 0);
   game.dispatch('undo');
@@ -176,6 +193,8 @@ test('Battle Royale ordnet Züge, eliminiert falsche Antworten und beendet Timer
   assert.equal(result.battle.active, false);
   assert.equal(result.battle.winner, 'Anna');
   assert.equal(result.question.items.length, 5);
+  assert.deepEqual(result.tileEffect, { id: 1, categoryIndex: 0, levelIndex: 0 });
+  assert.equal(result.board['0-0'], 'played');
   assert.equal(result.players.find((player) => player.id === 'a').score, 100);
 });
 

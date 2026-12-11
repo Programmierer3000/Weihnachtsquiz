@@ -18,11 +18,13 @@ const EMPTY_STATE = () => ({
   settings: { teamsEnabled: false },
   teams: [],
   battle: null,
-  audio: null
+  audio: null,
+  tileEffect: null
 });
 
 function createGame(questions, initialState) {
   let state = initialState ? normalizeState(initialState) : EMPTY_STATE();
+  let tileEffectSequence = Number(state.tileEffect?.id) || 0;
 
   function normalizeState(saved) {
     return {
@@ -56,6 +58,7 @@ function createGame(questions, initialState) {
       })),
       board: state.board,
       currentTile: state.currentTile,
+      tileEffect: view === 'screen' ? state.tileEffect : null,
       buzzerOpen: state.buzzerOpen,
       buzzOrder: state.buzzOrder.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
       currentBuzz: state.currentBuzz
@@ -185,6 +188,15 @@ function createGame(questions, initialState) {
     return { ok: true };
   }
 
+  function markCurrentTilePlayed() {
+    if (!state.currentTile) return;
+    const { categoryIndex, levelIndex } = state.currentTile;
+    const key = `${categoryIndex}-${levelIndex}`;
+    if (state.board[key] === 'played') return;
+    state.board[key] = 'played';
+    state.tileEffect = { id: ++tileEffectSequence, categoryIndex, levelIndex };
+  }
+
   function finishBattle(winner = null) {
     const battle = state.battle;
     battle.active = false;
@@ -193,9 +205,7 @@ function createGame(questions, initialState) {
     battle.winnerId = winner?.id || null;
     state.answerRevealed = true;
     state.buzzerOpen = false;
-    if (state.currentTile) {
-      state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] = 'played';
-    }
+    markCurrentTilePlayed();
     if (winner) recordScore(winner, (state.currentTile.levelIndex + 1) * 100, 'Battle Royale');
   }
 
@@ -300,7 +310,10 @@ function createGame(questions, initialState) {
     board() {
         if (state.battle?.active) return { ok: false, error: 'Beende zuerst die Battle-Royale-Runde.' };
         stopAudioPlayback();
-        if (state.currentTile) delete state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`];
+        if (state.currentTile) {
+          const currentKey = `${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`;
+          if (state.board[currentKey] === 'active') delete state.board[currentKey];
+        }
         state.currentTile = null;
         state.buzzerOpen = false;
         state.buzzOrder = [];
@@ -355,9 +368,9 @@ function createGame(questions, initialState) {
             state.scoreHistory.push({ changes, reason: 'Real oder AI', timestamp: Date.now() });
             state.log.push({ type: 'vote-score', count: changes.length });
           }
-          state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] = 'played';
           state.buzzerOpen = false;
         }
+        markCurrentTilePlayed();
         state.answerRevealed = true;
         return { ok: true };
     },
@@ -421,7 +434,7 @@ function createGame(questions, initialState) {
         if (!player) return { ok: false, error: 'Es gibt keinen Buzzer-Gewinner.' };
         const points = (state.currentTile.levelIndex + 1) * 100;
         recordScore(player, points, 'Richtig');
-        state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] = 'played';
+        markCurrentTilePlayed();
         state.buzzerOpen = false;
         state.currentBuzz = null;
         state.answerRevealed = true;

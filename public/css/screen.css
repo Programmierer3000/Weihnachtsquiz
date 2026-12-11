@@ -26,6 +26,8 @@
 .tile.active { animation: tile-flip .4s ease both; outline: 3px solid var(--color-border-soft); }
 .tile.played { color: var(--color-played-ink); background: radial-gradient(ellipse, var(--color-played-black) 0 28%, var(--color-played-deep) 45%, var(--color-tile-played) 72%); border-color: var(--color-played-edge); box-shadow: inset 0 0 1rem var(--color-played-glow); }
 .tile.played::after { content: "❄"; color: var(--color-played-snow); font-size: .75em; }
+.tile.tile-impact { animation: tile-impact .48s cubic-bezier(.15, .8, .25, 1) both; }
+.tile.tile-impact::after { animation: impact-snowflake .7s ease-out both; }
 .question-view { flex: 1; display: grid; align-content: center; justify-items: center; padding: var(--space-player-question); text-align: center; animation: tile-flip .45s ease both; }
 .question-view h2 { max-width: 22ch; font: var(--font-stage-question) var(--font-display); }
 .question-image { max-width: min(80vw, 68rem); max-height: 45vh; border: var(--size-frame) ridge var(--color-gold); border-radius: var(--space-2); box-shadow: var(--shadow-card); object-fit: contain; }
@@ -37,7 +39,14 @@
 .buzz-winner { color: var(--color-gold-bright); font-size: clamp(1.5rem, 4vw, 3.5rem); font-weight: 900; animation: winner-pulse .9s infinite alternate; }
 .snow-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .snowflake { position: absolute; top: -1rem; color: var(--color-light); opacity: .8; animation: snow-fall linear forwards; will-change: transform; }
+.snowball-layer { position: fixed; z-index: 20; inset: 0; overflow: hidden; pointer-events: none; }
+.snowball-projectile { position: fixed; z-index: 2; display: grid; width: clamp(1.35rem, 2.4vw, 2.1rem); aspect-ratio: 1; place-items: center; border: 2px solid var(--color-light); border-radius: 50%; color: var(--color-fur-shadow); background: radial-gradient(circle at 32% 26%, var(--color-light) 0 20%, var(--color-fur) 42%, var(--color-fur-shadow) 100%); box-shadow: 0 .2rem .55rem var(--color-shadow), inset -.2rem -.2rem .3rem var(--color-played-glow); font-size: .8rem; animation: snowball-throw .65s cubic-bezier(.35, .05, .75, .9) forwards; will-change: transform; }
+.snow-impact-flake { position: fixed; z-index: 3; color: var(--color-gold-bright); font-size: clamp(.8rem, 1.5vw, 1.2rem); text-shadow: 0 0 .35rem var(--color-light); animation: snow-impact .7s ease-out forwards; will-change: transform, opacity; }
 @keyframes tile-flip { from { opacity: .2; transform: perspective(600px) rotateX(-15deg) scale(.92); } to { opacity: 1; transform: perspective(600px) rotateX(0) scale(1); } }
+@keyframes snowball-throw { 0% { opacity: .65; transform: translate3d(-50%, -50%, 0) scale(.55) rotate(0); } 16% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1.15) rotate(80deg); } 100% { opacity: 1; transform: translate3d(calc(var(--travel-x) - 50%), calc(var(--travel-y) - 50%), 0) scale(.72) rotate(540deg); } }
+@keyframes tile-impact { 0% { transform: scale(1); filter: brightness(1.8); } 45% { transform: scale(.84) rotate(-2deg); filter: brightness(1.3); } 100% { transform: scale(1); filter: brightness(1); } }
+@keyframes impact-snowflake { 0% { opacity: 0; transform: scale(.2) rotate(0); } 30% { opacity: 1; transform: scale(1.45) rotate(90deg); } 100% { opacity: 1; transform: scale(1) rotate(180deg); } }
+@keyframes snow-impact { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.2); } 100% { opacity: 0; transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(1); } }
 @keyframes winner-pulse { to { transform: scale(1.06); text-shadow: 0 0 1.5rem var(--color-bulb); } }
 @keyframes snow-fall { to { transform: translate3d(var(--drift), 105vh, 0) rotate(360deg); } }
 @media (max-aspect-ratio: 4/3) { .screen-page { overflow: auto; } .stage { min-height: 96vh; } }
