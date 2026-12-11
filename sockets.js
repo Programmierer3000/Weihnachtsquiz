@@ -1,6 +1,25 @@
-function registerSockets(io, game, modKey) {
+function registerSockets(io, game, modKey, persistState) {
+  function persistCurrentState() {
+    try {
+      persistState(game.getState());
+    } catch (error) {
+      console.error('Spielstand konnte nicht gespeichert werden:', error);
+      for (const connectedSocket of io.sockets.sockets.values()) {
+        if (connectedSocket.handshake.auth?.key === modKey) {
+          connectedSocket.emit(
+            'action-error',
+            'Spielstand konnte nicht gespeichert werden. Änderungen sind nach einem Neustart möglicherweise verloren.'
+          );
+        }
+      }
+    }
+  }
+
   const battleTimer = setInterval(() => {
-    if (game.advanceBattleTime()) emitState(io, game, modKey);
+    if (game.advanceBattleTime()) {
+      persistCurrentState();
+      emitState(io, game, modKey);
+    }
   }, 250);
   battleTimer.unref();
 
@@ -23,6 +42,7 @@ function registerSockets(io, game, modKey) {
       socket.data.playerId = playerId;
       socket.join(`player:${playerId}`);
       socket.emit('joined', { id: playerId, name: result.player.name, team: result.player.team });
+      persistCurrentState();
       emitState(io, game, modKey);
     });
 
@@ -31,6 +51,7 @@ function registerSockets(io, game, modKey) {
       const result = game.buzzer(playerId);
       if (!result.ok) return socket.emit('buzz-denied');
       socket.emit('buzz-accepted', { position: result.position });
+      persistCurrentState();
       emitState(io, game, modKey);
     });
 
@@ -39,6 +60,7 @@ function registerSockets(io, game, modKey) {
       const result = game.submitAnswer(playerId, answer);
       if (!result.ok) return socket.emit('player-error', result.error);
       socket.emit('answer-accepted', { answer: result.answer });
+      persistCurrentState();
       emitState(io, game, modKey);
     });
 
@@ -47,10 +69,12 @@ function registerSockets(io, game, modKey) {
       const result = game.submitBattleAnswer(playerId, answer);
       if (!result.ok) {
         socket.emit('player-error', result.error);
+        persistCurrentState();
         emitState(io, game, modKey);
         return;
       }
       socket.emit('battle-result', { eliminated: result.eliminated });
+      persistCurrentState();
       emitState(io, game, modKey);
     });
 
@@ -61,12 +85,14 @@ function registerSockets(io, game, modKey) {
       }
       const result = game.dispatch(action, payload);
       if (!result.ok) return socket.emit('action-error', result.error);
+      persistCurrentState();
       emitState(io, game, modKey);
     });
 
     socket.on('disconnect', () => {
       if (playerId) {
         game.disconnectPlayer(playerId);
+        persistCurrentState();
         emitState(io, game);
       }
     });

@@ -37,3 +37,7 @@ Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer p
 Der Moderator kann den Teammodus vor der ersten Frage ein- oder ausschalten. Beim Beitritt wählen Spielende zwischen „Nordpol“ und „Zuckerstangen“; Punkte und Undo werden dem jeweiligen Team gutgeschrieben. Wenn der Teammodus erst nach dem Beitritt eingeschaltet wird, können noch nicht zugeordnete Spielende ihr Team direkt auf dem Handy wählen. Nach Beginn der ersten Frage ist ein Wechsel des Modus gesperrt, damit bereits vergebene Punkte nicht verloren gehen; zum Wechsel ein neues Spiel starten.
 
 Der Hauptscreen zeigt einen lokal auf dem Server erzeugten QR-Code zur Beitrittsseite. Für ein lokales Spiel sollte der Hauptscreen über die LAN-Adresse des Rechners geöffnet werden (zum Beispiel `http://192.168.1.20:3000/screen`), damit Handys dieselbe Adresse im QR-Code erreichen können. Online verwendet der Code automatisch die Service-Adresse.
+
+## Spielstand sichern
+
+Der Server speichert den Spielstand nach Änderungen atomar in `data/game-state.json` und lädt ihn beim Start wieder. Spieler werden nach einem Neustart als offline angezeigt und können sich mit ihrem gespeicherten Namen wieder verbinden. Der Speicherort kann über `STATE_PATH` geändert werden. Auf Render ist das Dateisystem standardmäßig nicht dauerhaft; für Erhalt über Deployments hinweg muss ein Persistent Disk eingebunden und `STATE_PATH` auf dessen Mount-Pfad gesetzt werden.

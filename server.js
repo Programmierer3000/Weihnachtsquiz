@@ -5,13 +5,14 @@ const QRCode = require('qrcode');
 const config = require('./config');
 const { createGame, loadQuestions } = require('./game');
 const { registerSockets } = require('./sockets');
+const { loadGameState, saveGameState } = require('./persistence');
 
 const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server);
 const questions = loadQuestions(config.QUESTIONS_PATH);
-const game = createGame(questions);
+const game = createGame(questions, loadGameState(config.STATE_PATH));
 
 app.use(express.static('public'));
 app.get('/', (_request, response) => response.sendFile(`${__dirname}/public/index.html`));
@@ -34,7 +35,7 @@ app.get('/mod', (request, response) => {
   response.sendFile(`${__dirname}/public/mod.html`);
 });
 
-registerSockets(io, game, config.MOD_KEY);
+registerSockets(io, game, config.MOD_KEY, (state) => saveGameState(config.STATE_PATH, state));
 server.listen(config.PORT, config.HOST, () => {
   console.log(`Weihnachtsquiz läuft auf http://localhost:${config.PORT}`);
 });
