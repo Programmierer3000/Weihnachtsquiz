@@ -15,7 +15,8 @@ const EMPTY_STATE = () => ({
   scoreHistory: [],
   settings: { teamsEnabled: false },
   teams: [],
-  battle: null
+  battle: null,
+  audio: null
 });
 
 function createGame(questions, initialState) {
@@ -58,9 +59,10 @@ function createGame(questions, initialState) {
       settings: state.settings,
       teams: state.teams,
       battle: state.battle,
+      audio: state.audio,
       question: currentQuestion ? {
         type: currentQuestion.type,
-        question: view === 'mod' || state.answerRevealed ? currentQuestion.question : null,
+        question: currentQuestion.question,
         answer: view === 'mod' || state.answerRevealed ? currentQuestion.answer : null,
         notes: view === 'mod' ? currentQuestion.notes || '' : null,
         media: currentQuestion.media || null,
@@ -116,6 +118,12 @@ function createGame(questions, initialState) {
     state.log.push({ type: 'score', player: player.name, delta, reason });
   }
 
+  function stopAudioPlayback() {
+    if (state.audio && state.audio.command !== 'stop') {
+      state.audio = { ...state.audio, command: 'stop', id: Date.now() + Math.random() };
+    }
+  }
+
   const actionHandlers = {
     tile(payload) {
         const categoryIndex = Number(payload.categoryIndex);
@@ -123,6 +131,7 @@ function createGame(questions, initialState) {
         if (!questions[categoryIndex]?.questions?.[levelIndex]) return { ok: false, error: 'Ungültiges Spielfeld.' };
         const key = `${categoryIndex}-${levelIndex}`;
         if (state.board[key]) return { ok: false, error: 'Dieses Feld wurde bereits gespielt.' };
+        stopAudioPlayback();
         state.currentTile = { categoryIndex, levelIndex };
         state.buzzerOpen = false;
         state.buzzOrder = [];
@@ -134,6 +143,7 @@ function createGame(questions, initialState) {
         return { ok: true };
     },
     board() {
+        stopAudioPlayback();
         if (state.currentTile) delete state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`];
         state.currentTile = null;
         state.buzzerOpen = false;
@@ -157,6 +167,21 @@ function createGame(questions, initialState) {
     reveal() {
         if (!state.currentTile) return { ok: false, error: 'Keine Frage ausgewählt.' };
         state.answerRevealed = true;
+        return { ok: true };
+    },
+    audio(payload) {
+        const question = getQuestion();
+        if (question?.type !== 'audio' || !question.media) {
+          return { ok: false, error: 'Für diese Frage ist keine Audiodatei hinterlegt.' };
+        }
+        const command = payload.command;
+        if (!['reverse', 'original', 'stop'].includes(command)) {
+          return { ok: false, error: 'Ungültiger Audiobefehl.' };
+        }
+        if (command === 'original' && !state.answerRevealed) {
+          return { ok: false, error: 'Das Original kann erst nach der Auflösung abgespielt werden.' };
+        }
+        state.audio = { command, media: question.media, id: Date.now() + Math.random() };
         return { ok: true };
     },
     right() {
@@ -215,7 +240,10 @@ function createGame(questions, initialState) {
         return { ok: true };
     },
     newgame() {
+        stopAudioPlayback();
+        const stoppedAudio = state.audio;
         state = EMPTY_STATE();
+        state.audio = stoppedAudio;
         return { ok: true };
     }
   };

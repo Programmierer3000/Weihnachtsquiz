@@ -19,6 +19,9 @@
   byId('wrong').addEventListener('click', () => action('wrong'));
   byId('reveal').addEventListener('click', () => action('reveal'));
   byId('undo').addEventListener('click', () => action('undo'));
+  byId('play-reversed').addEventListener('click', () => action('audio', { command: 'reverse' }));
+  byId('stop-audio').addEventListener('click', () => action('audio', { command: 'stop' }));
+  byId('play-original').addEventListener('click', () => action('audio', { command: 'original' }));
   byId('new-game').addEventListener('click', () => {
     if (window.confirm('Neues Spiel starten? Der Punktestand wird zurückgesetzt.')) action('newgame', { confirmed: true });
   });
@@ -66,5 +69,7 @@
     byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.name)}${player.connected ? '' : ' (offline)'}</span><strong>${QuizUI.formatPoints(player.score)}</strong><button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
     byId('mod-players').querySelectorAll('[data-score]').forEach((button) => button.addEventListener('click', () => action('score', { playerId: button.dataset.score, delta: Number(button.dataset.delta) })));
     byId('mod-players').querySelectorAll('[data-kick]').forEach((button) => button.addEventListener('click', () => action('kick', { playerId: button.dataset.kick })));
+    byId('audio-controls').hidden = state.question?.type !== 'audio' || !state.question.media;
+    byId('play-original').hidden = !state.answerRevealed;
   }
 })();

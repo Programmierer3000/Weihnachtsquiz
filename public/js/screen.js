@@ -2,8 +2,26 @@
   const socket = io();
   const byId = (id) => document.getElementById(id);
   let lastSnow = 0;
+  let audioContext = null;
+  let audioSource = null;
+  let lastAudioCommand = null;
+  let pendingAudioCommand = null;
   const scoreValues = new Map();
   socket.on('state', render);
+  byId('enable-audio').addEventListener('click', async () => {
+    try {
+      audioContext = audioContext || new AudioContext();
+      await audioContext.resume();
+      byId('enable-audio').textContent = 'Ton aktiviert';
+      byId('enable-audio').disabled = true;
+      if (pendingAudioCommand) {
+        playAudioCommand(pendingAudioCommand).catch(showAudioError);
+        pendingAudioCommand = null;
+      }
+    } catch (error) {
+      showAudioError(error);
+    }
+  });
 
   function render(state) {
     const scoreboard = byId('scoreboard');
@@ -26,6 +44,7 @@
     const { categoryIndex, levelIndex } = state.currentTile;
     byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte`;
     byId('question-prompt').textContent = state.question?.question || '';
+    byId('enable-audio').hidden = state.question?.type !== 'audio' || !state.question.media;
     byId('question-answer').hidden = !state.answerRevealed;
     byId('question-answer').textContent = state.answerRevealed ? state.question?.answer || '' : '';
     byId('buzz-winner').hidden = !state.currentBuzz;
@@ -39,6 +58,41 @@
       image.className = 'question-image';
       media.append(image);
     }
+    if (state.audio && state.audio.id !== lastAudioCommand) {
+      lastAudioCommand = state.audio.id;
+      if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
+      else playAudioCommand(state.audio).catch(showAudioError);
+    }
+  }
+
+  async function playAudioCommand(command) {
+    if (!audioContext || audioContext.state !== 'running') {
+      pendingAudioCommand = command;
+      return;
+    }
+    if (audioSource) {
+      audioSource.stop();
+      audioSource = null;
+    }
+    if (command.command === 'stop') return;
+    const response = await fetch(command.media);
+    if (!response.ok) throw new Error(`Audiodatei konnte nicht geladen werden: ${response.status}`);
+    const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+    if (command.id !== lastAudioCommand) return;
+    if (command.command === 'reverse') {
+      for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+        buffer.getChannelData(channel).reverse();
+      }
+    }
+    audioSource = audioContext.createBufferSource();
+    audioSource.buffer = buffer;
+    audioSource.connect(audioContext.destination);
+    audioSource.start();
+    byId('audio-message').textContent = '';
+  }
+
+  function showAudioError(error) {
+    byId('audio-message').textContent = `Audiofehler: ${error.message}`;
   }
 
   function animateScore(playerId, from, to) {

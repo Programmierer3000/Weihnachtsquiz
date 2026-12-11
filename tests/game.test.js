@@ -60,10 +60,24 @@ test('Punktevergabe kann rückgängig gemacht werden', () => {
 
 test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
   const game = setup();
+  assert.ok(game.snapshot('screen').question.question);
   assert.equal(game.snapshot('screen').question.answer, null);
   assert.equal(game.snapshot('mod').question.answer, 'Zum Beispiel Fortnite, PUBG, Apex Legends, Fall Guys oder Call of Duty: Warzone.');
   game.dispatch('reveal');
   assert.equal(game.snapshot('screen').question.answer.includes('Fortnite'), true);
+});
+
+test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Auflösung', () => {
+  const game = createGame(questions);
+  assert.equal(game.dispatch('audio', { command: 'reverse' }).ok, false);
+  game.dispatch('tile', { categoryIndex: 3, levelIndex: 0 });
+  assert.equal(game.dispatch('audio', { command: 'original' }).ok, false);
+  assert.equal(game.dispatch('audio', { command: 'reverse' }).ok, true);
+  assert.equal(game.snapshot('screen').audio.command, 'reverse');
+  game.dispatch('reveal');
+  assert.equal(game.dispatch('audio', { command: 'original' }).ok, true);
+  assert.equal(game.snapshot('screen').audio.command, 'original');
+  assert.equal(game.dispatch('audio', { command: 'invalid' }).ok, false);
 });
 
 test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', () => {

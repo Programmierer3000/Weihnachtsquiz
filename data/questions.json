@@ -32,7 +32,7 @@
   {
     "name": "Song reversed",
     "questions": [
-      { "type": "audio", "question": "Höre den rückwärts abgespielten Weihnachtssong: Welches Lied ist es?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
+      { "type": "audio", "question": "Höre dir die rückwärts abgespielte Beispielmelodie an. Welche Töne erkennst du?", "answer": "Siebenmal E5, danach G5–C5–D5–E5.", "notes": "Die Audiodatei ist eine eigens erzeugte Demomelodie. Für Song-Ratespiele kannst du eigene, zur Nutzung freigegebene Ausschnitte hinterlegen.", "media": "/media/sample-song.wav" },
       { "type": "audio", "question": "Welches Lied verbirgt sich hinter dem rückwärts abgespielten Ausschnitt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
       { "type": "audio", "question": "Erkenne das Lied im rückwärts abgespielten Klang.", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
       { "type": "audio", "question": "Welcher Weihnachtssong wurde rückwärts abgespielt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
