@@ -126,7 +126,7 @@
     const battleQuestion = state.currentTile?.categoryIndex === 0 && state.question?.type === 'list';
     const choices = document.querySelector('.answer-buttons');
     choices.hidden = !imageQuestion || !state.buzzerOpen || state.answerRevealed;
-    battleForm.hidden = !battleQuestion || !state.battle?.active || !state.battle.isMyTurn;
+    battleForm.hidden = !battleQuestion || !state.battle?.active || !state.battle.isMyTurn || state.battle.awaitingReview;
     buzzer.hidden = needsTeam || imageQuestion || battleQuestion;
     document.querySelectorAll('.answer-choice').forEach((button) => {
       button.disabled = Boolean(state.playerAnswer) || Boolean(self?.eliminated);
@@ -154,7 +154,9 @@
       : needsTeam
         ? 'Wähle ein Team, um mitzuspielen.'
       : state.battle?.active
-        ? state.battle.isMyTurn
+        ? state.battle.awaitingReview
+          ? 'Die Moderation prüft die Antwort.'
+          : state.battle.isMyTurn
           ? `Du bist dran · ${state.battle.timeLeft} Sekunden`
           : `${state.battle.currentPlayer} ist dran · ${state.battle.timeLeft} Sekunden`
         : state.battle

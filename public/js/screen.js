@@ -113,7 +113,7 @@
   function renderQuestion(state) {
     if (!state.currentTile) return;
     const { categoryIndex, levelIndex } = state.currentTile;
-    byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte`;
+    byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte${state.series ? ` · Frage ${state.series.number}/${state.series.total}` : ''}`;
     byId('question-prompt').textContent = state.question?.question || '';
     byId('question-answer').hidden = !state.answerRevealed;
     byId('question-answer').textContent = state.answerRevealed ? state.question?.answer || '' : '';
@@ -219,7 +219,7 @@
     if (!state.battle) return;
     const battle = state.battle;
     byId('battle-turn').textContent = battle.active
-      ? `${battle.currentPlayer} ist am Zug · ${battle.timeLeft} Sekunden`
+      ? battle.awaitingReview ? `${battle.currentPlayer}: Antwort wird geprüft` : `${battle.currentPlayer} ist am Zug · ${battle.timeLeft} Sekunden`
       : 'Battle Royale beendet';
     byId('battle-time').textContent = battle.active
       ? `Reihenfolge: ${battle.order.join(' → ')}`

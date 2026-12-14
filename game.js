@@ -6,6 +6,7 @@ const PLAYER_ICONS = ['🎅', '🧝', '⛄', '🦌', '🎄', '🎁'];
 const EMPTY_STATE = () => ({
   players: [],
   board: {},
+  seriesProgress: {},
   currentTile: null,
   buzzerOpen: false,
   buzzOrder: [],
@@ -26,6 +27,13 @@ const EMPTY_STATE = () => ({
 function createGame(questions, initialState) {
   let state = initialState ? normalizeState(initialState) : EMPTY_STATE();
   let tileEffectSequence = Number(state.tileEffect?.id) || 0;
+  if (state.currentTile) {
+    const key = `${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`;
+    const series = questions[state.currentTile.categoryIndex]?.questions?.[state.currentTile.levelIndex]?.series;
+    if (Array.isArray(series) && !state.seriesProgress[key]) {
+      state.seriesProgress[key] = { index: state.board[key] === 'played' ? series.length - 1 : 0, revealed: state.answerRevealed };
+    }
+  }
 
   function normalizeState(saved) {
     return {
@@ -33,6 +41,7 @@ function createGame(questions, initialState) {
       ...saved,
       players: Array.isArray(saved.players) ? saved.players : [],
       board: saved.board && typeof saved.board === 'object' ? saved.board : {},
+      seriesProgress: saved.seriesProgress && typeof saved.seriesProgress === 'object' ? saved.seriesProgress : {},
       settings: { teamsEnabled: false, ...(saved.settings || {}) },
       teams: Array.isArray(saved.teams) ? saved.teams : [],
       buzzOrder: Array.isArray(saved.buzzOrder) ? saved.buzzOrder : [],
@@ -44,7 +53,34 @@ function createGame(questions, initialState) {
 
   function getQuestion(tile = state.currentTile) {
     if (!tile) return null;
-    return questions[tile.categoryIndex]?.questions?.[tile.levelIndex] || null;
+    const field = questions[tile.categoryIndex]?.questions?.[tile.levelIndex];
+    if (!field) return null;
+    if (!Array.isArray(field.series)) return field;
+    const index = state.seriesProgress[`${tile.categoryIndex}-${tile.levelIndex}`]?.index || 0;
+    const entry = field.series[index];
+    if (!entry) throw new Error('Ungültiger Fragenserien-Fortschritt im Spielstand.');
+    return { type: field.type, question: entry[0], answer: entry[1] };
+  }
+
+  function getSeries(tile = state.currentTile) {
+    if (!tile) return null;
+    const field = questions[tile.categoryIndex]?.questions?.[tile.levelIndex];
+    return Array.isArray(field?.series) ? field.series : null;
+  }
+
+  function finishQuestion() {
+    const series = getSeries();
+    if (series) {
+      const progress = state.seriesProgress[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`];
+      progress.revealed = true;
+      if (progress.index === series.length - 1) markCurrentTilePlayed();
+    } else {
+      markCurrentTilePlayed();
+    }
+    state.answerRevealed = true;
+    state.buzzerOpen = false;
+    state.currentBuzz = null;
+    state.buzzOrder = [];
   }
 
   function snapshot(view = 'screen', playerId = null) {
@@ -59,6 +95,10 @@ function createGame(questions, initialState) {
       })),
       board: state.board,
       currentTile: state.currentTile,
+      series: getSeries() ? {
+        number: (state.seriesProgress[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`]?.index || 0) + 1,
+        total: getSeries().length
+      } : null,
       tileEffect: view === 'screen' ? state.tileEffect : null,
       buzzerOpen: state.buzzerOpen,
       buzzOrder: state.buzzOrder.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
@@ -81,7 +121,9 @@ function createGame(questions, initialState) {
         currentPlayer: state.players.find((player) => player.id === state.battle.currentPlayerId)?.name || null,
         currentPlayerId: view === 'mod' ? state.battle.currentPlayerId : null,
         isMyTurn: view === 'player' && playerId === state.battle.currentPlayerId,
-        timeLeft: state.battle.active ? Math.max(0, Math.ceil((state.battle.deadline - Date.now()) / 1000)) : 0,
+        awaitingReview: Boolean(state.battle.pendingAnswer),
+        pendingAnswer: view === 'mod' && state.battle.pendingAnswer ? state.battle.pendingAnswer.text : null,
+        timeLeft: state.battle.active && !state.battle.pendingAnswer ? Math.max(0, Math.ceil((state.battle.deadline - Date.now()) / 1000)) : 0,
         answers: state.battle.answers.map(({ playerId: id, text }) => ({
           player: state.players.find((entry) => entry.id === id)?.name || 'Spieler',
           text
@@ -221,6 +263,7 @@ function createGame(questions, initialState) {
   function finishBattle(winner = null) {
     const battle = state.battle;
     battle.active = false;
+    battle.pendingAnswer = null;
     battle.currentPlayerId = null;
     battle.deadline = 0;
     battle.winnerId = winner?.id || null;
@@ -232,6 +275,7 @@ function createGame(questions, initialState) {
 
   function advanceBattle(now = Date.now()) {
     const battle = state.battle;
+    battle.pendingAnswer = null;
     const remaining = battle.order
       .map((id) => state.players.find((player) => player.id === id))
       .filter((player) => player && !player.eliminated);
@@ -262,31 +306,22 @@ function createGame(questions, initialState) {
     if (battle.currentPlayerId !== playerId) {
       return { ok: false, error: 'Du bist gerade nicht an der Reihe.' };
     }
+    if (battle.pendingAnswer) return { ok: false, error: 'Deine Antwort wird bereits geprüft.' };
     if (Date.now() >= battle.deadline) {
       advanceBattleTime(Date.now());
       return { ok: false, error: 'Deine Zeit ist abgelaufen.' };
     }
 
     const response = typeof answer === 'string' ? answer.trim().replace(/\s+/g, ' ') : '';
-    const items = getQuestion()?.items || [];
-    const normalized = response.toLocaleLowerCase('de');
-    const correctItem = items.find((item) => item.toLocaleLowerCase('de') === normalized);
-    const alreadySaid = battle.answers.some((entry) => entry.text.toLocaleLowerCase('de') === normalized);
-    if (correctItem && !alreadySaid && response.length <= 80) {
-      battle.answers.push({ playerId, text: correctItem });
-      advanceBattle();
-      return { ok: true, eliminated: false };
-    }
-
-    player.eliminated = true;
-    state.log.push({ type: 'battle-out', player: player.name, answer: response });
-    advanceBattle();
-    return { ok: true, eliminated: true };
+    if (!response || response.length > 80) return { ok: false, error: 'Bitte gib eine Antwort mit 1 bis 80 Zeichen ein.' };
+    battle.pendingAnswer = { playerId, text: response };
+    battle.deadline = 0;
+    return { ok: true, pending: true };
   }
 
   function advanceBattleTime(now = Date.now()) {
     const battle = state.battle;
-    if (!battle?.active) return false;
+    if (!battle?.active || battle.pendingAnswer) return false;
     if (now >= battle.deadline) {
       const player = state.players.find((entry) => entry.id === battle.currentPlayerId);
       if (player) {
@@ -316,20 +351,27 @@ function createGame(questions, initialState) {
         if (!questions[categoryIndex]?.questions?.[levelIndex]) return { ok: false, error: 'Ungültiges Spielfeld.' };
         const key = `${categoryIndex}-${levelIndex}`;
         if (state.board[key]) return { ok: false, error: 'Dieses Feld wurde bereits gespielt.' };
+        if (state.currentTile) {
+          const previousKey = `${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`;
+          if (state.board[previousKey] === 'active') delete state.board[previousKey];
+        }
+        if (state.battle) for (const player of state.players) player.eliminated = false;
         stopAudioPlayback();
         state.currentTile = { categoryIndex, levelIndex };
+        if (getSeries() && !state.seriesProgress[key]) state.seriesProgress[key] = { index: 0, revealed: false };
         state.buzzerOpen = false;
         state.buzzOrder = [];
         state.buzzedPlayers = [];
         state.answerVotes = {};
         state.currentBuzz = null;
-        state.answerRevealed = false;
+        state.answerRevealed = Boolean(getSeries() && state.seriesProgress[key].revealed);
         state.board[key] = 'active';
         state.battle = null;
         return { ok: true };
     },
     board() {
         if (state.battle?.active) return { ok: false, error: 'Beende zuerst die Battle-Royale-Runde.' };
+        if (state.battle) for (const player of state.players) player.eliminated = false;
         stopAudioPlayback();
         if (state.currentTile) {
           const currentKey = `${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`;
@@ -392,18 +434,32 @@ function createGame(questions, initialState) {
           }
         }
         state.buzzerOpen = false;
-        markCurrentTilePlayed();
-        state.answerRevealed = true;
+        finishQuestion();
+        return { ok: true };
+    },
+    nextQuestion() {
+        const series = getSeries();
+        if (!series || !state.answerRevealed) return { ok: false, error: 'Decke zuerst die aktuelle Antwort auf.' };
+        const progress = state.seriesProgress[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`];
+        if (progress.index >= series.length - 1) return { ok: false, error: 'Die Fragenserie ist bereits beendet.' };
+        progress.index += 1;
+        progress.revealed = false;
+        state.answerRevealed = false;
+        state.buzzerOpen = false;
+        state.buzzOrder = [];
+        state.buzzedPlayers = [];
+        state.currentBuzz = null;
+        state.answerVotes = {};
         return { ok: true };
     },
     battleStart(payload) {
         const question = getQuestion();
         if (state.battle?.active) return { ok: false, error: 'Die Battle-Royale-Runde läuft bereits.' };
-        if (state.currentTile?.categoryIndex !== 0 || question?.type !== 'list' || !Array.isArray(question.items)) {
+        if (state.currentTile?.categoryIndex !== 0 || question?.type !== 'list') {
           return { ok: false, error: 'Wähle zuerst eine Battle-Royale-Aufzählungsfrage.' };
         }
         const order = state.players
-          .filter((player) => player.connected && !player.eliminated && (!state.settings.teamsEnabled || player.team))
+          .filter((player) => player.connected && (!state.settings.teamsEnabled || player.team))
           .map((player) => player.id);
         if (order.length < 2) return { ok: false, error: 'Für Battle Royale müssen mindestens zwei Personen verbunden sein.' };
         if (state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] === 'played') {
@@ -413,6 +469,7 @@ function createGame(questions, initialState) {
         if (!Number.isInteger(durationSeconds) || durationSeconds < 5 || durationSeconds > 60) {
           return { ok: false, error: 'Der Timer muss zwischen 5 und 60 Sekunden liegen.' };
         }
+        for (const player of state.players) player.eliminated = false;
         state.buzzerOpen = false;
         state.answerRevealed = false;
         state.battle = {
@@ -424,8 +481,24 @@ function createGame(questions, initialState) {
           deadline: Date.now() + durationSeconds * 1000,
           lastPublishedSecond: durationSeconds,
           answers: [],
+          pendingAnswer: null,
           winnerId: null
         };
+        return { ok: true };
+    },
+    battleJudge(payload) {
+        const battle = state.battle;
+        if (!battle?.active || !battle.pendingAnswer) return { ok: false, error: 'Es wartet keine Battle-Royale-Antwort auf Bewertung.' };
+        if (typeof payload.correct !== 'boolean') return { ok: false, error: 'Bitte richtig oder falsch auswählen.' };
+        const { playerId, text } = battle.pendingAnswer;
+        const player = state.players.find((entry) => entry.id === playerId);
+        if (!player) return { ok: false, error: 'Spieler nicht gefunden.' };
+        if (payload.correct) battle.answers.push({ playerId, text });
+        else {
+          player.eliminated = true;
+          state.log.push({ type: 'battle-out', player: player.name, answer: text });
+        }
+        advanceBattle();
         return { ok: true };
     },
     battleEnd() {
@@ -456,10 +529,7 @@ function createGame(questions, initialState) {
         if (!player) return { ok: false, error: 'Es gibt keinen Buzzer-Gewinner.' };
         const points = (state.currentTile.levelIndex + 1) * 100;
         recordScore(player, points, 'Richtig');
-        markCurrentTilePlayed();
-        state.buzzerOpen = false;
-        state.currentBuzz = null;
-        state.answerRevealed = true;
+        finishQuestion();
         return { ok: true };
     },
     wrong() {

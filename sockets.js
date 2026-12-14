@@ -83,7 +83,6 @@ function registerSockets(io, game, modKey, persistState) {
         emitState(io, game, modKey);
         return;
       }
-      socket.emit('battle-result', { eliminated: result.eliminated });
       persistCurrentState();
       emitState(io, game, modKey);
     });

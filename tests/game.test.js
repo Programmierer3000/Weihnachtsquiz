@@ -43,25 +43,29 @@ test('Auflösen sperrt den Buzzer und verhindert ein erneutes Öffnen', () => {
   assert.equal(game.dispatch('open', { open: true }).ok, false);
 });
 
-test('Zurück zum Spielfeld erhält Punkte und gespielte Felder', () => {
+test('Zurück zum Spielfeld pausiert die Serie und erhält die Punkte', () => {
   const game = setup();
   game.buzzer('a');
   game.dispatch('right');
   assert.equal(game.dispatch('board').ok, true);
   const state = game.snapshot('screen');
   assert.equal(state.currentTile, null);
-  assert.equal(state.board['1-0'], 'played');
+  assert.equal(state.board['1-0'], undefined);
   assert.equal(state.players[0].score, 100);
+  assert.equal(game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 }).ok, true);
+  assert.equal(game.snapshot('mod').answerRevealed, true);
+  assert.equal(game.dispatch('nextQuestion').ok, true);
+  assert.equal(game.snapshot('mod').series.number, 2);
 });
 
-test('Richtig vergibt Feldpunkte, schließt das Feld und deckt die Antwort auf', () => {
+test('Richtig vergibt Feldpunkte und deckt die Antwort innerhalb der Serie auf', () => {
   const game = setup();
   game.buzzer('a');
   assert.equal(game.dispatch('right').ok, true);
   const state = game.snapshot('mod');
   assert.equal(state.players[0].score, 100);
-  assert.equal(state.board['1-0'], 'played');
-  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 1, categoryIndex: 1, levelIndex: 0 });
+  assert.equal(state.board['1-0'], 'active');
+  assert.equal(game.snapshot('screen').tileEffect, null);
   assert.equal(game.snapshot('player', 'a').tileEffect, null);
   assert.equal(state.answerRevealed, true);
 });
@@ -165,22 +169,23 @@ test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
   const game = setup();
   assert.ok(game.snapshot('screen').question.question);
   assert.equal(game.snapshot('screen').question.answer, null);
-  assert.equal(game.snapshot('mod').question.answer, 'Die Arche.');
+  assert.equal(game.snapshot('mod').question.answer, 'Set (Seth)');
   game.dispatch('reveal');
-  assert.equal(game.snapshot('screen').question.answer, 'Die Arche.');
+  assert.equal(game.snapshot('screen').question.answer, 'Set (Seth)');
 });
 
-test('Antwort aufdecken markiert das Feld einmalig als gespielt und Board löscht es nicht', () => {
-  const game = setup();
+test('Antwort aufdecken markiert ein einzelnes Feld einmalig als gespielt', () => {
+  const game = createGame(questions);
+  game.dispatch('tile', { categoryIndex: 3, levelIndex: 0 });
   assert.equal(game.dispatch('reveal').ok, true);
   const firstEffect = game.snapshot('screen').tileEffect;
-  assert.deepEqual(firstEffect, { id: 1, categoryIndex: 1, levelIndex: 0 });
-  assert.equal(game.snapshot('screen').board['1-0'], 'played');
+  assert.deepEqual(firstEffect, { id: 1, categoryIndex: 3, levelIndex: 0 });
+  assert.equal(game.snapshot('screen').board['3-0'], 'played');
 
   game.dispatch('reveal');
   assert.deepEqual(game.snapshot('screen').tileEffect, firstEffect);
   game.dispatch('board');
-  assert.equal(game.snapshot('screen').board['1-0'], 'played');
+  assert.equal(game.snapshot('screen').board['3-0'], 'played');
 });
 
 test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Auflösung', () => {
@@ -239,11 +244,16 @@ test('Battle Royale ordnet Züge, eliminiert falsche Antworten und beendet Timer
   assert.equal(game.snapshot('screen').question.items, null);
   assert.equal(game.dispatch('reveal').ok, false);
   assert.equal(game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 }).ok, false);
-  assert.deepEqual(game.submitBattleAnswer('a', 'Fortnite'), { ok: true, eliminated: false });
+  assert.deepEqual(game.submitBattleAnswer('a', 'Stille Nacht'), { ok: true, pending: true });
+  assert.equal(game.snapshot('screen').battle.pendingAnswer, null);
+  assert.equal(game.snapshot('mod').battle.pendingAnswer, 'Stille Nacht');
+  assert.equal(game.advanceBattleTime(Date.now() + 100000), false);
+  assert.equal(game.dispatch('battleJudge', { correct: true }).ok, true);
   assert.equal(game.snapshot('screen').battle.currentPlayer, 'Ben');
-  assert.deepEqual(game.snapshot('screen').battle.answers, [{ player: 'Anna', text: 'Fortnite' }]);
+  assert.deepEqual(game.snapshot('screen').battle.answers, [{ player: 'Anna', text: 'Stille Nacht' }]);
 
-  assert.deepEqual(game.submitBattleAnswer('b', 'Nicht im Spiel'), { ok: true, eliminated: true });
+  assert.deepEqual(game.submitBattleAnswer('b', 'Nicht im Spiel'), { ok: true, pending: true });
+  assert.equal(game.dispatch('battleJudge', { correct: false }).ok, true);
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').eliminated, true);
   const deadline = game.getState().battle.deadline;
   assert.equal(game.advanceBattleTime(deadline + 1), true);
@@ -251,7 +261,7 @@ test('Battle Royale ordnet Züge, eliminiert falsche Antworten und beendet Timer
   const result = game.snapshot('screen');
   assert.equal(result.battle.active, false);
   assert.equal(result.battle.winner, 'Anna');
-  assert.equal(result.question.items.length, 5);
+  assert.equal(result.question.items, null);
   assert.deepEqual(result.tileEffect, { id: 1, categoryIndex: 0, levelIndex: 0 });
   assert.equal(result.board['0-0'], 'played');
   assert.equal(result.players.find((player) => player.id === 'a').score, 100);
@@ -263,8 +273,70 @@ test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', (
     assert.equal(category.questions.length, 5);
     for (const question of category.questions) {
       assert.ok(['text', 'emoji', 'audio', 'image', 'list'].includes(question.type));
-      assert.equal(typeof question.question, 'string');
-      assert.equal(typeof question.answer, 'string');
+      if (question.series) {
+        assert.ok(question.series.length > 0);
+        for (const [prompt, answer] of question.series) {
+          assert.equal(typeof prompt, 'string');
+          assert.equal(typeof answer, 'string');
+        }
+      } else {
+        assert.equal(typeof question.question, 'string');
+        assert.equal(typeof question.answer, 'string');
+      }
     }
   }
+  assert.deepEqual(questions[1].questions.map((question) => question.series.length), [20, 20, 20, 20, 20]);
+  assert.deepEqual(questions[2].questions.map((question) => question.series.length), [5, 5, 5, 5, 3]);
+});
+
+test('Serienfortschritt wird gespeichert, zählt jede Frage und markiert erst das letzte Feld', () => {
+  let game = setup();
+  assert.equal(game.dispatch('nextQuestion').ok, false);
+  game.buzzer('a');
+  assert.equal(game.dispatch('right').ok, true);
+  assert.equal(game.dispatch('right').ok, false);
+  assert.equal(game.dispatch('nextQuestion').ok, true);
+  game = createGame(questions, JSON.parse(JSON.stringify(game.getState())));
+  assert.deepEqual(game.snapshot('mod').series, { number: 2, total: 20 });
+  assert.equal(game.snapshot('screen').question.answer, null);
+  game.dispatch('open', { open: true });
+  game.buzzer('a');
+  game.dispatch('right');
+  assert.equal(game.snapshot('mod').players[0].score, 200);
+  for (let index = 2; index < 20; index += 1) {
+    assert.equal(game.dispatch('nextQuestion').ok, true);
+    assert.equal(game.dispatch('reveal').ok, true);
+    assert.equal(game.snapshot('screen').board['1-0'], index === 19 ? 'played' : 'active');
+  }
+  assert.equal(game.dispatch('nextQuestion').ok, false);
+  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 1, categoryIndex: 1, levelIndex: 0 });
+});
+
+test('Eine ausstehende Battle-Royale-Bewertung übersteht einen Neustart ohne Zeitablauf', () => {
+  let game = createGame(questions);
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
+  game.dispatch('tile', { categoryIndex: 0, levelIndex: 3 });
+  game.dispatch('battleStart', { durationSeconds: 5 });
+  assert.equal(game.submitBattleAnswer('a', '1. Mose').ok, true);
+  assert.equal(game.submitBattleAnswer('a', '2. Mose').ok, false);
+  game = createGame(questions, JSON.parse(JSON.stringify(game.getState())));
+  assert.equal(game.snapshot('mod').battle.pendingAnswer, '1. Mose');
+  assert.equal(game.snapshot('player', 'b').battle.pendingAnswer, null);
+  assert.equal(game.advanceBattleTime(Date.now() + 100000), false);
+  assert.equal(game.dispatch('battleJudge', { correct: 'true' }).ok, false);
+  assert.equal(game.dispatch('battleJudge', { correct: true }).ok, true);
+  assert.equal(game.dispatch('battleJudge', { correct: true }).ok, false);
+  assert.equal(game.snapshot('screen').battle.currentPlayer, 'Ben');
+});
+
+test('Ein älterer Spielstand mit aktiver Kachel bleibt auflösbar', () => {
+  const game = createGame(questions, {
+    currentTile: { categoryIndex: 1, levelIndex: 0 },
+    board: { '1-0': 'active' },
+    answerRevealed: false
+  });
+  assert.deepEqual(game.snapshot('screen').series, { number: 1, total: 20 });
+  assert.equal(game.dispatch('reveal').ok, true);
+  assert.equal(game.dispatch('nextQuestion').ok, true);
 });

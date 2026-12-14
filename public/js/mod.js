@@ -21,9 +21,12 @@
   byId('right').addEventListener('click', () => action('right'));
   byId('wrong').addEventListener('click', () => action('wrong'));
   byId('reveal').addEventListener('click', () => action('reveal'));
+  byId('next-question').addEventListener('click', () => action('nextQuestion'));
   byId('show-board').addEventListener('click', () => {
     if (state?.currentTile && !state.answerRevealed &&
-        !window.confirm('Zurück zum Spielfeld? Die laufende Frage wird abgebrochen.')) return;
+        !window.confirm(state.series
+          ? 'Zurück zum Spielfeld? Die Fragenserie wird pausiert.'
+          : 'Zurück zum Spielfeld? Die laufende Frage wird abgebrochen.')) return;
     action('board');
   });
   byId('undo').addEventListener('click', () => action('undo'));
@@ -34,6 +37,8 @@
     durationSeconds: Number(byId('battle-duration').value)
   }));
   byId('end-battle').addEventListener('click', () => action('battleEnd'));
+  byId('battle-correct').addEventListener('click', () => action('battleJudge', { correct: true }));
+  byId('battle-incorrect').addEventListener('click', () => action('battleJudge', { correct: false }));
   byId('new-game').addEventListener('click', () => {
     if (window.confirm('Neues Spiel starten? Der Punktestand wird zurückgesetzt.')) action('newgame', { confirmed: true });
   });
@@ -50,6 +55,8 @@
   function render() {
     if (!state) return;
     byId('show-board').disabled = !state.currentTile || Boolean(state.battle?.active);
+    byId('next-question').hidden = !state.series || state.series.number >= state.series.total;
+    byId('next-question').disabled = !state.answerRevealed;
     byId('team-mode').checked = Boolean(state.settings?.teamsEnabled);
     const board = byId('mod-board');
     board.innerHTML = state.categories.map((category, column) => {
@@ -70,7 +77,7 @@
     if (state.currentTile && state.question) {
       const { categoryIndex, levelIndex } = state.currentTile;
       byId('mod-category').textContent = state.categories[categoryIndex];
-      byId('mod-value').textContent = `${(levelIndex + 1) * 100} Punkte`;
+      byId('mod-value').textContent = `${(levelIndex + 1) * 100} Punkte${state.series ? ` · Frage ${state.series.number}/${state.series.total}` : ''}`;
       byId('mod-prompt').textContent = state.question.question || '';
       byId('mod-answer').textContent = `Antwort: ${state.question.answer || ''}`;
       byId('mod-notes').textContent = state.question.notes ? `Hinweis: ${state.question.notes}` : '';
@@ -121,9 +128,19 @@
     byId('battle-duration').hidden = Boolean(state.battle?.active);
     byId('start-battle').hidden = Boolean(state.battle);
     byId('end-battle').hidden = !state.battle?.active;
+    const pending = state.battle?.active && state.battle.awaitingReview;
+    byId('battle-pending').hidden = !pending;
+    byId('battle-pending').textContent = pending ? `Antwort von ${state.battle.currentPlayer}: ${state.battle.pendingAnswer}` : '';
+    byId('battle-correct').hidden = !pending;
+    byId('battle-incorrect').hidden = !pending;
+    byId('battle-answers').textContent = state.battle?.answers.length
+      ? `Bisher: ${state.battle.answers.map((answer) => `${answer.player}: ${answer.text}`).join(' · ')}`
+      : '';
     byId('battle-status').textContent = state.battle
       ? state.battle.active
-        ? `${state.battle.currentPlayer} ist an der Reihe (${state.battle.timeLeft} Sek.) · ${state.battle.answers.length} Antworten`
+        ? pending
+          ? `Timer pausiert · ${state.battle.answers.length} bestätigte Antworten`
+          : `${state.battle.currentPlayer} ist an der Reihe (${state.battle.timeLeft} Sek.) · ${state.battle.answers.length} Antworten`
         : state.battle.winner ? `Gewonnen: ${state.battle.winner}` : 'Runde beendet.'
       : '';
     byId('open-buzzer').hidden = Boolean(battleQuestion) || imageQuestion;

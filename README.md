@@ -26,7 +26,9 @@ Der Moderator-Schlüssel lässt sich mit `MOD_KEY` ändern; der Port kann über 
 
 ## Fragen anpassen
 
-Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je fünf Stufen. Mediadateien können unter `public/media/` abgelegt und mit einem Pfad wie `/media/datei.mp3` referenziert werden.
+Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je fünf Stufen. Bible Trivia und Emoji Quiz enthalten pro Stufe eine `series`-Liste aus Paaren `[Frage, Antwort]`. Mediadateien können unter `public/media/` abgelegt und mit einem Pfad wie `/media/datei.mp3` referenziert werden.
+
+Bei Bible Trivia und Emoji Quiz werden alle Fragen einer Stufe nacheinander gespielt. Jede richtige Antwort gibt den Kachelwert; eine falsche Antwort zieht wie bisher den Kachelwert ab. Nach „Richtig“ oder „Antwort zeigen“ führt „Nächste Frage“ zur nächsten Frage. Erst die letzte aufgelöste Frage markiert die Kachel als gespielt. Der Fortschritt wird gespeichert; über „Zurück zum Spielfeld“ kann die Serie pausiert und durch erneute Auswahl der Kachel fortgesetzt werden.
 
 Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Ein Klick auf „Ton für den Beamer aktivieren“ ist nötig, damit der Browser die Wiedergabe erlaubt. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
 
@@ -41,7 +43,7 @@ Beim Beitritt wählen Spielende ein Weihnachts-Icon; es lässt sich danach auf d
 
 In der Kategorie „Real oder AI“ gibt der Moderator die Abstimmung frei. Jede Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken werden richtige Antworten mit den Feldpunkten belohnt. Das mitgelieferte SVG ist ein künstlich erzeugtes Demobild; echte Foto-Beispiele kannst du mit passenden lokalen Dateien ergänzen.
 
-Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer pro Zug auf 5 bis 60 Sekunden ein. Die Spielenden nennen reihum unterschiedliche Antworten aus der hinterlegten `items`-Liste; eine falsche oder doppelte Antwort sowie ein abgelaufener Timer scheiden die Person aus. Die letzte verbleibende Person erhält die Feldpunkte.
+Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer pro Zug auf 5 bis 60 Sekunden ein. Die Spielenden geben reihum Antworten am Handy ein. Nach jeder Eingabe pausiert der Timer, bis die Moderation die Antwort mit „Antwort richtig“ oder „Antwort falsch“ bewertet. Bestätigte Antworten erscheinen auf dem Screen; falsche Antworten oder ein abgelaufener Timer scheiden die Person aus. Die Moderation prüft auch Dopplungen und bei den Bibelbüchern die Reihenfolge. Die Hinweise enthalten eine Reihenfolge ohne Apokryphen; abweichende Bibelausgaben können nach Absprache berücksichtigt werden. Die letzte verbleibende Person erhält die Feldpunkte.
 
 Der Moderator kann den Teammodus vor der ersten Frage ein- oder ausschalten. Beim Beitritt wählen Spielende zwischen „Nordpol“ und „Zuckerstangen“; Punkte und Undo werden dem jeweiligen Team gutgeschrieben. Wenn der Teammodus erst nach dem Beitritt eingeschaltet wird, können noch nicht zugeordnete Spielende ihr Team direkt auf dem Handy wählen. Nach Beginn der ersten Frage ist ein Wechsel des Modus gesperrt, damit bereits vergebene Punkte nicht verloren gehen; zum Wechsel ein neues Spiel starten.
 
@@ -49,7 +51,7 @@ Der Hauptscreen zeigt einen lokal auf dem Server erzeugten QR-Code zur Beitritts
 
 Wenn ein Feld aufgelöst wird, kehrt der Beamer kurz zum Spielfeld zurück: Ein Schneeball trifft das Feld, das anschließend dauerhaft dunkel mit ❄ als gespielt markiert ist. Die Trefferanimation wird bei Neuladen nicht erneut abgespielt.
 
-Mit „Zurück zum Spielfeld“ zeigt die Moderation wieder die Übersicht, ohne Punkte oder gespielte Felder zurückzusetzen. Eine noch nicht aufgelöste Frage wird nach Bestätigung abgebrochen; eine laufende Battle-Royale-Runde muss zuerst beendet werden. Rechts auf dem Beamer zeigt die Rangliste Spieler oder Teams nach Punkten; bei Gleichstand teilen sie sich denselben Platz.
+Mit „Zurück zum Spielfeld“ zeigt die Moderation wieder die Übersicht, ohne Punkte oder gespielte Felder zurückzusetzen. Eine laufende Fragenserie wird pausiert, eine andere noch nicht aufgelöste Frage nach Bestätigung abgebrochen; eine laufende Battle-Royale-Runde muss zuerst beendet werden. Rechts auf dem Beamer zeigt die Rangliste Spieler oder Teams nach Punkten; bei Gleichstand teilen sie sich denselben Platz.
 
 ## Spielstand sichern
 

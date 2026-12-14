@@ -2,31 +2,164 @@
   {
     "name": "Battle Royale",
     "questions": [
-      { "type": "list", "question": "Nenne drei bekannte Battle-Royale-Spiele.", "answer": "Zum Beispiel Fortnite, PUBG, Apex Legends, Fall Guys oder Call of Duty: Warzone.", "notes": "Jede gültige Antwort zählt; keine Dopplungen.", "items": ["Fortnite", "PUBG", "Apex Legends", "Fall Guys", "Call of Duty: Warzone"] },
-      { "type": "list", "question": "Nenne vier Dinge, die man in einem Battle Royale aufheben kann.", "answer": "Zum Beispiel Waffen, Munition, Schilde, Heilung, Rüstung oder Baumaterial.", "items": ["Waffen", "Munition", "Schilde", "Heilung", "Rüstung", "Baumaterial"] },
-      { "type": "list", "question": "Nenne drei typische Battle-Royale-Ausrüstungsplätze.", "answer": "Zum Beispiel Helm, Rucksack, Weste, Primärwaffe oder Sekundärwaffe.", "items": ["Helm", "Rucksack", "Weste", "Primärwaffe", "Sekundärwaffe"] },
-      { "type": "list", "question": "Nenne vier Dinge, die sich in einem schrumpfenden Spielfeld verändern können.", "answer": "Zum Beispiel sichere Zone, Laufwege, Begegnungen, verfügbare Beute oder Zeitdruck.", "items": ["Sichere Zone", "Laufwege", "Begegnungen", "Beute", "Zeitdruck"] },
-      { "type": "list", "question": "Nenne fünf Fähigkeiten, die beim Battle Royale hilfreich sind.", "answer": "Zum Beispiel Zielen, Deckung nutzen, Ressourcen verwalten, Karte lesen, Teamarbeit und Ruhe bewahren.", "items": ["Zielen", "Deckung nutzen", "Ressourcen verwalten", "Karte lesen", "Teamarbeit", "Ruhe bewahren"] }
+      { "type": "list", "question": "Nennt reihum Weihnachtssongs.", "answer": "Die Moderation bewertet die genannten Weihnachtssongs.", "notes": "Keine Dopplungen; die Moderation entscheidet über die Gültigkeit." },
+      { "type": "list", "question": "Nennt reihum die Staaten der USA.", "answer": "Die 50 Bundesstaaten der USA.", "notes": "Keine Dopplungen; die Moderation bewertet die Antworten." },
+      { "type": "list", "question": "Nennt reihum Hauptstädte.", "answer": "Hauptstädte von Staaten.", "notes": "Keine Dopplungen; die Moderation bewertet die Antworten." },
+      { "type": "list", "question": "Nennt die Bücher der Bibel in der richtigen Reihenfolge.", "answer": "Die Bücher der Bibel in der gewählten Bibelausgabe.", "notes": "Bei 1. Mose beginnen. Reihenfolge ohne Apokryphen: 1.–5. Mose, Josua, Richter, Rut, 1.–2. Samuel, 1.–2. Könige, 1.–2. Chronik, Esra, Nehemia, Ester, Hiob, Psalmen, Sprüche, Prediger, Hohelied, Jesaja, Jeremia, Klagelieder, Hesekiel, Daniel, Hosea, Joel, Amos, Obadja, Jona, Micha, Nahum, Habakuk, Zefanja, Haggai, Sacharja, Maleachi, Matthäus, Markus, Lukas, Johannes, Apostelgeschichte, Römer, 1.–2. Korinther, Galater, Epheser, Philipper, Kolosser, 1.–2. Thessalonicher, 1.–2. Timotheus, Titus, Philemon, Hebräer, Jakobus, 1.–2. Petrus, 1.–3. Johannes, Judas, Offenbarung. Abweichende Bibelausgaben nach Absprache berücksichtigen." },
+      { "type": "list", "question": "Nennt reihum Personen aus der Bibel.", "answer": "Personen aus der Bibel.", "notes": "Keine Dopplungen; die Moderation bewertet die Antworten." }
     ]
   },
   {
     "name": "Bible Trivia",
     "questions": [
-      { "type": "text", "question": "Wie hieß das Schiff, das Noah baute?", "answer": "Die Arche.", "notes": "1. Mose 6." },
-      { "type": "text", "question": "In welcher Stadt wurde Jesus geboren?", "answer": "Bethlehem.", "notes": "Matthäus 2,1; Lukas 2,4–7." },
-      { "type": "text", "question": "Wie viele Jünger hatte Jesus?", "answer": "Zwölf.", "notes": "Lukas 6,13." },
-      { "type": "text", "question": "Wer besiegte Goliath?", "answer": "David.", "notes": "1. Samuel 17." },
-      { "type": "text", "question": "Welcher Jünger verleugnete Jesus dreimal?", "answer": "Petrus.", "notes": "Zum Beispiel Lukas 22,54–62." }
+      { "type": "text", "series": [
+        ["Wie hieß der Sohn von Adam und Eva, der nach Abels Tod geboren wurde?", "Set (Seth)"],
+        ["Wer wurde laut Bibel mit 969 Jahren der älteste Mensch?", "Methusalem"],
+        ["In welcher Stadt wollten die Menschen einen Turm bis zum Himmel bauen?", "Babel"],
+        ["Wie hieß die Magd, die Abraham den Sohn Ismael gebar?", "Hagar"],
+        ["In welcher Gestalt erschien Gott dem Mose am Berg Horeb?", "Als brennender Dornbusch"],
+        ["Wie hieß die Speise, die Gott in der Wüste vom Himmel regnen ließ?", "Manna"],
+        ["Was war die zehnte und letzte Plage über Ägypten?", "Der Tod der Erstgeborenen"],
+        ["Wie hieß die Schwester von Mose und Aaron?", "Mirjam"],
+        ["Wie hieß der Sohn Sauls, der Davids bester Freund war?", "Jonathan"],
+        ["Womit besiegte David den Goliath?", "Mit einer Steinschleuder und einem Stein"],
+        ["Welcher Engel verkündete Maria die Geburt Jesu?", "Gabriel"],
+        ["In welcher Stadt wuchs Jesus auf?", "Nazareth"],
+        ["Wie hieß der Bruder von Petrus, der ebenfalls Jünger wurde?", "Andreas"],
+        ["Mit wie vielen Broten und Fischen speiste Jesus die 5.000?", "Fünf Brote und zwei Fische"],
+        ["Welche Schwester von Marta saß bei Jesus und hörte ihm zu?", "Maria"],
+        ["Auf welchem See ging Jesus über das Wasser?", "See Genezareth"],
+        ["Welches Gleichnis erzählt von einem Überfallenen, dem ein Fremder half?", "Der barmherzige Samariter"],
+        ["Auf dem Weg in welche Stadt begegnete Saulus dem auferstandenen Jesus?", "Damaskus"],
+        ["Wie heißt das Fest, an dem der Heilige Geist über die Jünger kam?", "Pfingsten"],
+        ["Wer begegnete als Erste dem auferstandenen Jesus?", "Maria Magdalena"]
+      ] },
+      { "type": "text", "series": [
+        ["Wie hießen die Zwillingssöhne von Isaak?", "Esau und Jakob"],
+        ["Welcher Sohn Jakobs wurde von seinen Brüdern nach Ägypten verkauft?", "Josef"],
+        ["Was wurde Lots Frau, als sie zurückblickte?", "Eine Salzsäule"],
+        ["Wie hieß der Bruder von Mose, der für ihn sprach?", "Aaron"],
+        ["Wie viele Plagen schickte Gott über Ägypten?", "Zehn"],
+        ["Wer führte Israel nach Mose ins Gelobte Land?", "Josua"],
+        ["Welche Stadt fiel, nachdem Israel sie umrundet hatte?", "Jericho"],
+        ["Welcher starke Mann verlor durch Delilas Verrat seine Kraft?", "Simson"],
+        ["Wer war der erste König Israels?", "Saul"],
+        ["Welcher König wurde für seine Weisheit berühmt und baute den Tempel in Jerusalem?", "Salomo"],
+        ["Welcher Jünger verleugnete Jesus dreimal?", "Petrus"],
+        ["Welcher Zöllner kletterte auf einen Baum, um Jesus zu sehen?", "Zachäus"],
+        ["Wen weckte Jesus nach vier Tagen im Grab auf?", "Lazarus"],
+        ["Welcher römische Statthalter verurteilte Jesus?", "Pontius Pilatus"],
+        ["Wie hieß Paulus, bevor er Christ wurde?", "Saulus"],
+        ["Wie heißt das letzte Buch der Bibel?", "Offenbarung des Johannes"],
+        ["Welches Zeichen setzte Gott nach der Sintflut an den Himmel?", "Den Regenbogen"],
+        ["Von welchem Baum durften Adam und Eva nicht essen?", "Vom Baum der Erkenntnis (von Gut und Böse)"],
+        ["Wie viele Tage fastete Jesus in der Wüste?", "40 Tage"],
+        ["Wie lange wanderte Israel unter Mose durch die Wüste?", "40 Jahre"]
+      ] },
+      { "type": "text", "series": [
+        ["Wie viele Bücher hat das Neue Testament?", "27"],
+        ["Wie heißen die vier Evangelisten?", "Matthäus, Markus, Lukas, Johannes"],
+        ["Welchen Sohn sollte Abraham opfern?", "Isaak"],
+        ["Welche Frau aus Moab blieb bei ihrer Schwiegermutter Noomi?", "Rut"],
+        ["Welcher Prophet fuhr im feurigen Wagen in den Himmel?", "Elija"],
+        ["Wer war der Nachfolger von Elija?", "Elisa"],
+        ["Welche Königin besuchte Salomo, um seine Weisheit zu prüfen?", "Die Königin von Saba"],
+        ["Welche Jüdin wurde Königin von Persien und rettete ihr Volk?", "Ester"],
+        ["Welcher Mann verlor alles und blieb Gott trotzdem treu?", "Hiob"],
+        ["Wem werden die meisten Psalmen zugeschrieben?", "David"],
+        ["Wer war der erste christliche Märtyrer?", "Stephanus"],
+        ["Welcher Jünger wollte erst die Wundmale sehen, bevor er an die Auferstehung glaubte?", "Thomas"],
+        ["Welcher Jünger war vorher Zöllner?", "Matthäus"],
+        ["Wie hießen die drei Männer, die in den Feuerofen geworfen wurden?", "Schadrach, Meschach und Abed-Nego"],
+        ["In welchem Fluss wurde Jesus getauft?", "Jordan"],
+        ["Wie heißt das Gebet, das Jesus seine Jünger lehrte?", "Vaterunser"],
+        ["Wer war Hoherpriester beim Prozess gegen Jesus?", "Kaiphas"],
+        ["Welcher Gefangene kam statt Jesus frei?", "Barabbas"],
+        ["Wie hieß die Hinrichtungsstätte, an der Jesus gekreuzigt wurde?", "Golgatha"],
+        ["Wie hieß der Garten, in dem Jesus vor seiner Verhaftung betete?", "Gethsemane"]
+      ] },
+      { "type": "text", "series": [
+        ["Wie viele Stämme hatte Israel?", "12"],
+        ["Wie hieß der Vater von Johannes dem Täufer?", "Zacharias"],
+        ["Wie hieß die Mutter von Johannes dem Täufer?", "Elisabeth"],
+        ["Welcher Statthalter von Syrien wird bei der Volkszählung im Lukasevangelium genannt?", "Quirinius"],
+        ["Welcher König ließ in Bethlehem die kleinen Jungen töten?", "Herodes der Große"],
+        ["Welcher Prophet stellte David wegen Batseba zur Rede?", "Nathan"],
+        ["Wie hieß der Ehemann von Batseba, den David in den Tod schickte?", "Urija"],
+        ["Welcher Richter besiegte die Midianiter mit nur 300 Mann?", "Gideon"],
+        ["Welche Frau war Richterin über Israel?", "Debora"],
+        ["Welcher Priester zog den jungen Samuel auf?", "Eli"],
+        ["Welcher babylonische König ließ ein goldenes Standbild errichten?", "Nebukadnezar"],
+        ["Wer begleitete Paulus auf der ersten Missionsreise?", "Barnabas"],
+        ["In welcher Stadt wurden die Gläubigen zuerst „Christen“ genannt?", "Antiochia"],
+        ["Wie hieß die Purpurhändlerin in Philippi, die sich taufen ließ?", "Lydia"],
+        ["Durch welches Meer zog Israel beim Auszug aus Ägypten?", "Schilfmeer (Rotes Meer)"],
+        ["Wie hieß die Frau von Isaak?", "Rebekka"],
+        ["Wie hießen die beiden Frauen von Jakob?", "Lea und Rahel"],
+        ["Wer war der jüngste Sohn von Jakob?", "Benjamin"],
+        ["Welcher Sohn Salomos verlor den Großteil des Reiches?", "Rehabeam"],
+        ["Wer stellte sein Grab für Jesus zur Verfügung?", "Josef von Arimathäa"]
+      ] },
+      { "type": "text", "series": [
+        ["Wie viele Bücher hat die Bibel nach Luther (AT und NT) ohne Apokryphen?", "66"],
+        ["Welches ist das kürzeste Buch des Alten Testaments?", "Obadja"],
+        ["Welches Buch der Bibel hat die meisten Kapitel?", "Die Psalmen (150)"],
+        ["Wie hieß der Schwiegervater von Mose, ein Priester in Midian?", "Jitro (auch Reguel genannt)"],
+        ["Welcher Sohn Davids erhob sich gegen seinen Vater?", "Absalom"],
+        ["Welcher König von Juda bekam von Gott 15 Lebensjahre dazu?", "Hiskia"],
+        ["Welcher Statthalter war der Nachfolger von Felix, vor dem Paulus verhört wurde?", "Festus"],
+        ["Welcher syrische Heerführer wurde im Jordan vom Aussatz geheilt?", "Naaman"],
+        ["Wie hieß der König von Salem, der Abraham segnete?", "Melchisedek"],
+        ["Wie hießen die beiden Söhne von Josef in Ägypten?", "Manasse und Ephraim"],
+        ["Wer war der letzte Richter Israels?", "Samuel"],
+        ["Welche Frau tötete Sisera mit einem Zeltpflock?", "Jaël"],
+        ["Welcher Pharisäer kam nachts zu Jesus?", "Nikodemus"],
+        ["Welcher römische Hauptmann in Cäsarea ließ sich von Petrus taufen?", "Kornelius"],
+        ["In welchem Brief steht das „Hohelied der Liebe“?", "1. Korintherbrief (Kapitel 13)"],
+        ["Für welchen entlaufenen Sklaven setzte sich Paulus bei Philemon ein?", "Onesimus"],
+        ["Auf welcher Insel soll Johannes die Offenbarung geschrieben haben?", "Patmos"],
+        ["Wer wurde anstelle von Judas zum zwölften Apostel gewählt?", "Matthias"],
+        ["Welcher fromme Greis nahm Jesus im Tempel auf den Arm?", "Simeon"],
+        ["In welche Stadt wollte Jona nicht gehen?", "Ninive"]
+      ] }
     ]
   },
   {
     "name": "Emoji Quiz",
     "questions": [
-      { "type": "emoji", "question": "🎅🦌🔴👃", "answer": "Rudolph, das Rentier mit der roten Nase." },
-      { "type": "emoji", "question": "❄️👸⛄", "answer": "Die Eiskönigin." },
-      { "type": "emoji", "question": "🏠🎄👦😱", "answer": "Kevin – Allein zu Haus." },
-      { "type": "emoji", "question": "👼📯🌌", "answer": "Die Verkündigung der Weihnachtsbotschaft durch einen Engel." },
-      { "type": "emoji", "question": "🎁➡️🧦🔥", "answer": "Weihnachtsgeschenke im Strumpf am Kamin." }
+      { "type": "emoji", "series": [
+        ["🐍🍎🌳👩👨", "Sündenfall (Adam und Eva)"],
+        ["🌧️🚢🐘🐒🕊️", "Arche Noah / Sintflut"],
+        ["🔥🌿👞🧔", "Der brennende Dornbusch (Mose)"],
+        ["🐸🩸🦗🌑🐄", "Die zehn Plagen"],
+        ["🧱🗼🗣️🌍", "Turmbau zu Babel"]
+      ] },
+      { "type": "emoji", "series": [
+        ["🧂😢🔥🏙️", "Sodom und Gomorra (Lots Frau)"],
+        ["💇‍♂️✂️💪🏛️", "Simson und Delila"],
+        ["🎺🧱🏙️💥", "Die Mauern von Jericho"],
+        ["🧥🌈🕳️👬", "Josef und sein bunter Rock"],
+        ["🔥🐎🧔☁️", "Elija fährt im feurigen Wagen in den Himmel"]
+      ] },
+      { "type": "emoji", "series": [
+        ["🦴🦴🌬️🏜️", "Hesekiel und die Totengebeine"],
+        ["🚶🌊⛈️😱", "Jesus geht auf dem Wasser"],
+        ["🪨💧🏜️🪄", "Wasser aus dem Felsen"],
+        ["💰😘🌳🗡️", "Verrat des Judas"],
+        ["🏺🔦🎺3️⃣0️⃣0️⃣", "Gideon und die 300 Männer"]
+      ] },
+      { "type": "emoji", "series": [
+        ["🏠🛏️🪢🧍", "Der Gelähmte wird durchs Dach herabgelassen"],
+        ["🚶🚶🍞🌅🧔", "Die Emmausjünger"],
+        ["🧒📜🏛️👴", "Der zwölfjährige Jesus im Tempel"],
+        ["🪦📢🧍", "Auferweckung des Lazarus"],
+        ["🍇⏰💰😠", "Die Arbeiter im Weinberg"]
+      ] },
+      { "type": "emoji", "series": [
+        ["🪄🐍🪄🐍", "Aarons Stab wird zur Schlange (vor dem Pharao)"],
+        ["🏛️🗣️🗿❓", "Paulus in Athen (der unbekannte Gott)"],
+        ["👗🧵🙏😴", "Tabita wird auferweckt"]
+      ] }
     ]
   },
   {
