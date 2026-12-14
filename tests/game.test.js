@@ -21,6 +21,39 @@ test('Buzzer speichert die Reihenfolge und weist doppelte Buzzes ab', () => {
   assert.equal(game.snapshot('mod').currentBuzz, 'Ben');
 });
 
+test('Spieler erhalten ihren eigenen Buzzerstatus und sehen den aktuellen Gewinner', () => {
+  const game = setup();
+  game.buzzer('a');
+  assert.deepEqual(game.snapshot('player', 'a').playerBuzz, { position: 1, hasBuzzed: true, wasFirst: true, isCurrent: true });
+  assert.deepEqual(game.snapshot('player', 'b').playerBuzz, { position: 0, hasBuzzed: false, wasFirst: false, isCurrent: false });
+  assert.equal(game.snapshot('player', 'b').currentBuzz, 'Anna');
+  game.buzzer('b');
+  assert.deepEqual(game.snapshot('player', 'b').playerBuzz, { position: 2, hasBuzzed: true, wasFirst: false, isCurrent: false });
+  game.dispatch('wrong');
+  assert.deepEqual(game.snapshot('player', 'a').playerBuzz, { position: 0, hasBuzzed: true, wasFirst: true, isCurrent: false });
+  assert.deepEqual(game.snapshot('player', 'b').playerBuzz, { position: 1, hasBuzzed: true, wasFirst: false, isCurrent: true });
+  assert.equal(game.snapshot('screen').playerBuzz, null);
+});
+
+test('Auflösen sperrt den Buzzer und verhindert ein erneutes Öffnen', () => {
+  const game = setup();
+  game.dispatch('reveal');
+  assert.equal(game.snapshot('player', 'a').buzzerOpen, false);
+  assert.equal(game.buzzer('a').ok, false);
+  assert.equal(game.dispatch('open', { open: true }).ok, false);
+});
+
+test('Zurück zum Spielfeld erhält Punkte und gespielte Felder', () => {
+  const game = setup();
+  game.buzzer('a');
+  game.dispatch('right');
+  assert.equal(game.dispatch('board').ok, true);
+  const state = game.snapshot('screen');
+  assert.equal(state.currentTile, null);
+  assert.equal(state.board['1-0'], 'played');
+  assert.equal(state.players[0].score, 100);
+});
+
 test('Richtig vergibt Feldpunkte, schließt das Feld und deckt die Antwort auf', () => {
   const game = setup();
   game.buzzer('a');

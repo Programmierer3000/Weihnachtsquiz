@@ -61,6 +61,12 @@ function createGame(questions, initialState) {
       tileEffect: view === 'screen' ? state.tileEffect : null,
       buzzerOpen: state.buzzerOpen,
       buzzOrder: state.buzzOrder.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
+      playerBuzz: view === 'player' && playerId ? {
+        position: state.buzzOrder.indexOf(playerId) + 1,
+        hasBuzzed: state.buzzedPlayers.includes(playerId),
+        wasFirst: state.buzzedPlayers[0] === playerId,
+        isCurrent: state.currentBuzz === playerId
+      } : null,
       currentBuzz: state.currentBuzz
         ? state.players.find((player) => player.id === state.currentBuzz)?.name || null
         : null,
@@ -326,6 +332,7 @@ function createGame(questions, initialState) {
     },
     open(payload) {
         if (!state.currentTile) return { ok: false, error: 'Wähle zuerst ein Spielfeld.' };
+        if (payload.open && state.answerRevealed) return { ok: false, error: 'Die Antwort wurde bereits aufgedeckt.' };
         if (state.battle?.active) return { ok: false, error: 'Der Buzzer ist während Battle Royale gesperrt.' };
         if (state.currentTile.categoryIndex === 0 && getQuestion()?.type === 'list') {
           return { ok: false, error: 'Starte für diese Frage die Battle-Royale-Runde.' };
@@ -368,8 +375,8 @@ function createGame(questions, initialState) {
             state.scoreHistory.push({ changes, reason: 'Real oder AI', timestamp: Date.now() });
             state.log.push({ type: 'vote-score', count: changes.length });
           }
-          state.buzzerOpen = false;
         }
+        state.buzzerOpen = false;
         markCurrentTilePlayed();
         state.answerRevealed = true;
         return { ok: true };

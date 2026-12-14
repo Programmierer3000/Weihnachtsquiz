@@ -40,6 +40,8 @@ Der Hauptscreen zeigt einen lokal auf dem Server erzeugten QR-Code zur Beitritts
 
 Wenn ein Feld aufgelöst wird, kehrt der Beamer kurz zum Spielfeld zurück: Ein Schneeball trifft das Feld, das anschließend dauerhaft dunkel mit ❄ als gespielt markiert ist. Die Trefferanimation wird bei Neuladen nicht erneut abgespielt.
 
+Mit „Zurück zum Spielfeld“ zeigt die Moderation wieder die Übersicht, ohne Punkte oder gespielte Felder zurückzusetzen. Eine noch nicht aufgelöste Frage wird nach Bestätigung abgebrochen; eine laufende Battle-Royale-Runde muss zuerst beendet werden. Rechts auf dem Beamer zeigt die Rangliste Spieler oder Teams nach Punkten; bei Gleichstand teilen sie sich denselben Platz.
+
 ## Spielstand sichern
 
 Der Server speichert den Spielstand nach Änderungen atomar in `data/game-state.json` und lädt ihn beim Start wieder. Spieler werden nach einem Neustart als offline angezeigt und können sich mit ihrem gespeicherten Namen wieder verbinden. Der Speicherort kann über `STATE_PATH` geändert werden. Auf Render ist das Dateisystem standardmäßig nicht dauerhaft; für Erhalt über Deployments hinweg muss ein Persistent Disk eingebunden und `STATE_PATH` auf dessen Mount-Pfad gesetzt werden.

@@ -8,6 +8,7 @@
   let pendingAudioCommand = null;
   const scoreValues = new Map();
   const scoreAnimations = new Map();
+  let scoreSignature = null;
   const tileEffectDuration = 2200;
   const snowballFlightDuration = 650;
   let latestState = null;
@@ -67,12 +68,21 @@
       : state.players.map((player) => ({
         key: `player:${player.id}`, score: player.score, label: player.name, players: ''
       }));
-    scoreboard.innerHTML = scoreEntries.slice().sort((a, b) => b.score - a.score)
-      .map((entry) => `<div class="score-card" data-score-key="${QuizUI.escapeHtml(entry.key)}"><strong>${QuizUI.formatPoints(scoreValues.get(entry.key) ?? entry.score)}</strong><span>${QuizUI.escapeHtml(entry.label)}</span>${entry.players ? `<small>${QuizUI.escapeHtml(entry.players)}</small>` : ''}</div>`).join('');
-    for (const entry of scoreEntries) {
-      const previous = scoreValues.get(entry.key);
-      if (previous !== undefined && previous !== entry.score) animateScore(entry.key, previous, entry.score);
-      scoreValues.set(entry.key, entry.score);
+    const sortedScores = scoreEntries.slice().sort((a, b) => b.score - a.score);
+    const nextSignature = JSON.stringify(sortedScores);
+    if (nextSignature !== scoreSignature) {
+      scoreSignature = nextSignature;
+      scoreboard.style.setProperty('--entry-count', Math.max(sortedScores.length, 1));
+      scoreboard.innerHTML = sortedScores.length ? sortedScores.map((entry, index) => {
+        const rank = sortedScores.findIndex((candidate) => candidate.score === entry.score) + 1;
+        const medal = rank <= 3 ? ` rank-${rank}` : '';
+        return `<div class="score-card${medal}" data-score-key="${QuizUI.escapeHtml(entry.key)}"><span class="score-rank" aria-label="Platz ${rank}">${rank}</span><span class="score-name">${QuizUI.escapeHtml(entry.label)}${entry.players ? `<small>${QuizUI.escapeHtml(entry.players)}</small>` : ''}</span><strong>${QuizUI.formatPoints(entry.score)}</strong></div>`;
+      }).join('') : '<p class="score-empty">Noch keine Spieler dabei.<br>Jetzt QR-Code scannen!</p>';
+      for (const entry of sortedScores) {
+        const previous = scoreValues.get(entry.key);
+        if (previous !== undefined && previous !== entry.score) animateScore(entry.key, previous, entry.score);
+        scoreValues.set(entry.key, entry.score);
+      }
     }
     if (state.snow > lastSnow) makeSnow(state.snow - lastSnow);
     lastSnow = state.snow;

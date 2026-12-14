@@ -47,6 +47,12 @@
   --color-shadow-text: #000;
   --color-light: #fff;
   --color-border-soft: #fff0ad;
+  --color-rank-gold: #f5ca6d;
+  --color-rank-silver: #d7e3e5;
+  --color-rank-bronze: #d49a73;
+  --color-score-row: #ffffff0d;
+  --color-snow-grey: #758087;
+  --color-snow-grey-deep: #303b40;
   --font-display: Georgia, "Times New Roman", serif;
   --font-body: "Trebuchet MS", Arial, sans-serif;
   --font-stage-title: clamp(1.7rem, 4vw, 3.8rem);

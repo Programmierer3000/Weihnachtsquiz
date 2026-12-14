@@ -26,7 +26,10 @@
       id: playerId, name: savedName, team: localStorage.getItem('weihnachtsquiz-player-team')
     });
   });
-  socket.on('disconnect', () => { connection.textContent = 'Verbindung unterbrochen …'; });
+  socket.on('disconnect', () => {
+    connection.textContent = 'Verbindung unterbrochen …';
+    render();
+  });
   socket.on('joined', ({ name, team }) => {
     joined = true;
     input.value = name;
@@ -48,15 +51,12 @@
     }
     render();
   });
-  socket.on('buzz-accepted', ({ position }) => {
-    label.textContent = position === 1 ? 'DU BIST DRAN!' : `PLATZ ${position}`;
-    byId('player-status').textContent = position === 1 ? 'Du hast den Buzzer zuerst gedrückt!' : 'Du bist in der Buzzer-Reihenfolge.';
-    buzzer.classList.add('buzzed');
+  socket.on('buzz-accepted', () => {
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
   });
   socket.on('buzz-denied', () => {
-    label.textContent = 'ZU SPÄT';
-    byId('player-status').textContent = 'Der Buzzer ist gesperrt oder jemand war schneller.';
+    label.textContent = 'GESPERRT';
+    byId('player-status').textContent = 'Dein Buzzer konnte nicht registriert werden. Bitte warte auf die Freigabe.';
     buzzer.disabled = true;
     if (navigator.vibrate) navigator.vibrate(180);
   });
@@ -110,13 +110,19 @@
     document.querySelectorAll('.answer-choice').forEach((button) => {
       button.disabled = Boolean(state.playerAnswer) || Boolean(self?.eliminated);
     });
-    const accepted = state.buzzOrder?.includes(playerId);
-    buzzer.disabled = imageQuestion || !state.buzzerOpen || Boolean(accepted) || Boolean(self?.eliminated);
+    const playerBuzz = state.playerBuzz;
+    const accepted = Boolean(playerBuzz?.position);
+    buzzer.disabled = !socket.connected || !self?.connected || needsTeam || imageQuestion || state.answerRevealed || !state.buzzerOpen || Boolean(playerBuzz?.hasBuzzed) || Boolean(self?.eliminated);
     buzzer.classList.remove('buzzed');
-    if (accepted) {
-      const position = state.buzzOrder.indexOf(playerId) + 1;
-      label.textContent = position === 1 ? 'DU BIST DRAN!' : `PLATZ ${position}`;
+    if (state.answerRevealed) {
+      label.textContent = 'RUNDE BEENDET';
+    } else if (playerBuzz?.isCurrent) {
+      label.textContent = 'DU BIST DRAN!';
       buzzer.classList.add('buzzed');
+    } else if (accepted) {
+      label.textContent = `PLATZ ${playerBuzz.position}`;
+    } else if (playerBuzz?.hasBuzzed) {
+      label.textContent = 'BEREITS GEBUZZERT';
     } else {
       label.textContent = state.buzzerOpen ? 'BUZZERN!' : 'GESPERRT';
     }
@@ -134,6 +140,12 @@
           ? state.battle.winner ? `Gewonnen: ${state.battle.winner}` : 'Battle Royale beendet.'
           : battleQuestion
             ? 'Warte auf den Start der Battle-Royale-Runde.'
-      : accepted ? 'Dein Buzzer ist registriert.' : state.buzzerOpen ? 'Jetzt schnell sein!' : 'Warte auf die nächste Frage …';
+      : state.answerRevealed ? 'Die Antwort wurde aufgedeckt.'
+      : !socket.connected ? 'Verbindung unterbrochen. Bitte warte auf die Wiederverbindung.'
+      : playerBuzz?.isCurrent ? playerBuzz.wasFirst ? 'Du warst am schnellsten und bist dran!' : 'Du bist jetzt dran!'
+        : accepted ? `${state.currentBuzz} war schneller. Du bist auf Platz ${playerBuzz.position}.`
+        : playerBuzz?.hasBuzzed ? 'Deine Antwort war falsch. Warte auf die nächste Frage.'
+        : state.currentBuzz ? `${state.currentBuzz} war schneller. Du kannst dich noch einreihen.`
+        : state.buzzerOpen ? 'Jetzt schnell sein!' : 'Warte auf die nächste Frage …';
   }
 })();
