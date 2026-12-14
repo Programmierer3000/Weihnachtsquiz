@@ -115,6 +115,29 @@ test('Teammodus verlangt Teamwahl und vergibt Punkte an das Team mit Undo', () =
   assert.equal(game.snapshot('screen').teams[0].score, 0);
 });
 
+test('Weihnachts-Icons werden validiert und beim Wiederverbinden und Wiederherstellen erhalten', () => {
+  const game = createGame(questions);
+  assert.equal(game.addPlayer({ id: 'a', name: 'Anna', icon: '🧝' }).ok, true);
+  assert.equal(game.snapshot('screen').players[0].icon, '🧝');
+  assert.equal(game.setPlayerIcon('a', '🎁').ok, true);
+  assert.equal(game.setPlayerIcon('a', '<script>').ok, false);
+  assert.equal(game.addPlayer({ id: 'a', name: 'Geändert', icon: 'ungültig' }).ok, false);
+  assert.equal(game.snapshot('mod').players[0].name, 'Anna');
+  assert.equal(game.snapshot('mod').players[0].icon, '🎁');
+  game.disconnectPlayer('a');
+  assert.equal(game.setPlayerIcon('a', '🎄').ok, false);
+  const restored = createGame(questions, JSON.parse(JSON.stringify(game.getState())));
+  assert.equal(restored.addPlayer({ id: 'a', name: 'Anna' }).ok, true);
+  assert.equal(restored.snapshot('player', 'a').players[0].icon, '🎁');
+  assert.equal(restored.addPlayer({ id: 'b', name: 'Ben', icon: 'ungültig' }).ok, false);
+});
+
+test('Alte Spielstände ohne Icon erhalten beim Wiederverbinden ein Standard-Icon', () => {
+  const game = createGame(questions, { players: [{ id: 'a', name: 'Anna', connected: false, score: 0 }] });
+  assert.equal(game.snapshot('screen').players[0].icon, '🎅');
+  assert.equal(game.addPlayer({ id: 'a', name: 'Anna' }).player.icon, '🎅');
+});
+
 test('Teammodus lässt sich nach Beginn des Spiels nicht mehr umschalten', () => {
   const game = createGame(questions);
   game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
@@ -171,6 +194,9 @@ test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Aufl
   assert.equal(game.dispatch('audio', { command: 'original' }).ok, true);
   assert.equal(game.snapshot('screen').audio.command, 'original');
   assert.equal(game.dispatch('audio', { command: 'invalid' }).ok, false);
+  assert.equal(game.dispatch('board').ok, true);
+  assert.equal(game.snapshot('screen').audio.command, 'stop');
+  assert.equal(game.snapshot('screen').currentTile, null);
 });
 
 test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus', () => {

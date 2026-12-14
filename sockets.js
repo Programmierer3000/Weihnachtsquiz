@@ -32,7 +32,8 @@ function registerSockets(io, game, modKey, persistState) {
       const result = game.addPlayer({
         id: String(payload.id || ''),
         name: payload.name,
-        team: payload.team || null
+        team: payload.team || null,
+        icon: payload.icon
       });
       if (!result.ok) {
         socket.emit('join-error', result.error);
@@ -41,7 +42,16 @@ function registerSockets(io, game, modKey, persistState) {
       playerId = result.player.id;
       socket.data.playerId = playerId;
       socket.join(`player:${playerId}`);
-      socket.emit('joined', { id: playerId, name: result.player.name, team: result.player.team });
+      socket.emit('joined', { id: playerId, name: result.player.name, team: result.player.team, icon: result.player.icon });
+      persistCurrentState();
+      emitState(io, game, modKey);
+    });
+
+    socket.on('set-icon', (icon) => {
+      if (!playerId) return socket.emit('player-error', 'Bitte zuerst dem Spiel beitreten.');
+      const result = game.setPlayerIcon(playerId, icon);
+      if (!result.ok) return socket.emit('player-error', result.error);
+      socket.emit('icon-updated', result.icon);
       persistCurrentState();
       emitState(io, game, modKey);
     });

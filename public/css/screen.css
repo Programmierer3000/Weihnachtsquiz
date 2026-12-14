@@ -6,6 +6,14 @@
 .stage-header::before { content: ""; position: absolute; z-index: 0; inset: 0 0 auto; height: 115%; background: radial-gradient(ellipse at 50% 0, var(--color-curtain-light) 0 42%, var(--color-curtain) 75%, transparent 78%); border-bottom: .2rem solid var(--color-gold); opacity: .92; pointer-events: none; }
 .stage-header h1 { position: relative; z-index: 1; margin: 0; color: var(--color-gold-bright); font: var(--font-stage-title) var(--font-display); text-shadow: var(--space-stage-title-shadow); }
 .stage-title { position: relative; z-index: 1; }
+.stage-hat { position: relative; display: inline-block; width: 0; height: 0; margin-right: .55rem; border-right: .7rem solid transparent; border-bottom: 1.4rem solid var(--color-curtain); border-left: .7rem solid transparent; transform: rotate(-12deg); vertical-align: middle; }
+.stage-hat::before { content: ""; position: absolute; top: 1.2rem; left: -.85rem; width: 1.7rem; height: .35rem; border-radius: 999px; background: var(--color-fur); }
+.stage-hat::after { content: ""; position: absolute; top: -.2rem; left: -.2rem; width: .45rem; height: .45rem; border-radius: 50%; background: var(--color-fur); }
+.stage-tools { position: relative; z-index: 4; display: flex; align-items: center; gap: var(--space-2); }
+.screen-audio { max-width: 12rem; }
+.screen-audio .button { padding: .4rem .55rem; font-size: clamp(.6rem, .8vw, .85rem); }
+.screen-audio p { margin: .25rem 0 0; color: var(--color-ink); font-size: clamp(.55rem, .7vw, .75rem); }
+.stage-gifts { position: absolute; z-index: 2; right: var(--space-4); bottom: var(--space-2); pointer-events: none; font-size: clamp(1rem, 1.8vw, 2rem); }
 .stage-kicker, .score-kicker { color: var(--color-gold); font-size: clamp(.55rem, .8vw, .8rem); font-weight: 800; letter-spacing: .2em; }
 .garland { position: relative; z-index: 1; color: var(--color-bulb); letter-spacing: .4rem; text-shadow: 0 0 .7rem var(--color-bulb); }
 .join-qr { position: relative; z-index: 1; display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); max-width: 13rem; padding: .35rem .5rem; border: 1px solid var(--color-gold); border-radius: var(--space-2); background: var(--color-score-background); }
@@ -69,4 +77,4 @@
 @keyframes snow-fall { to { transform: translate3d(var(--drift), 105vh, 0) rotate(360deg); } }
 @keyframes winter-fall { to { transform: translate3d(2rem, 100vh, 0) rotate(180deg); } }
 @media (max-aspect-ratio: 4/3) { .screen-page { overflow: auto; } .stage { height: auto; min-height: 96vh; } .stage-content { grid-template-columns: 1fr; } .game-area { min-height: 65vh; } .scoreboard { max-height: 35vh; } }
-@media (max-width: 900px) { .stage-header { flex-wrap: wrap; justify-content: center; } .join-qr { max-width: 11rem; } .garland { display: none; } }
+@media (max-width: 900px) { .stage-header { flex-wrap: wrap; justify-content: center; } .stage-tools { flex-wrap: wrap; justify-content: center; } .join-qr { max-width: 11rem; } .garland { display: none; } }

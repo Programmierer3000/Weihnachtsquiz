@@ -11,45 +11,50 @@
   <main id="stage" class="stage">
     <header class="stage-header">
       <span class="garland" aria-hidden="true">✦ • ✧ • ✦ • ✧ • ✦ • ✧ • ✦</span>
-      <div class="stage-title"><span class="stage-kicker">✦ Ein festlicher Spieleabend ✦</span><h1>Das große Weihnachtsquiz</h1></div>
-      <aside class="join-qr" aria-label="Mit dem Handy am Quiz teilnehmen">
-        <img id="join-qr-image" alt="QR-Code zum Beitritt" hidden>
-        <div>
-          <strong id="join-qr-message">Beitritts-Code wird geladen …</strong>
-          <a id="join-url" hidden></a>
+      <div class="stage-title"><span class="stage-hat" aria-hidden="true"></span><span class="stage-kicker">✦ Ein festlicher Spieleabend ✦</span><h1>Das große Weihnachtsquiz</h1></div>
+      <div class="stage-tools">
+        <aside class="join-qr" aria-label="Mit dem Handy am Quiz teilnehmen">
+          <img id="join-qr-image" alt="QR-Code zum Beitritt" hidden>
+          <div>
+            <strong id="join-qr-message">Beitritts-Code wird geladen …</strong>
+            <a id="join-url" hidden></a>
+          </div>
+        </aside>
+        <div class="screen-audio">
+          <button id="enable-audio" class="button button-gold">🔊 Ton für den Beamer aktivieren</button>
+          <p id="audio-message" role="status"></p>
         </div>
-      </aside>
+      </div>
     </header>
     <div class="stage-content">
       <div class="game-area">
         <section id="board" class="board"></section>
         <section id="question-view" class="question-view" hidden>
-      <p id="question-category" class="eyebrow"></p>
-      <h2 id="question-prompt"></h2>
-      <div id="media-view"></div>
-      <button id="enable-audio" class="button button-gold" hidden>Ton für den Beamer aktivieren</button>
-      <p id="audio-message" role="status"></p>
-      <p id="vote-summary" class="vote-summary" hidden></p>
-      <section id="battle-display" class="battle-display" hidden>
-        <p id="battle-turn"></p>
-        <p id="battle-time"></p>
-        <ul id="battle-answers"></ul>
-        <p id="battle-winner"></p>
+          <p id="question-category" class="eyebrow"></p>
+          <h2 id="question-prompt"></h2>
+          <div id="media-view"></div>
+          <p id="vote-summary" class="vote-summary" hidden></p>
+          <section id="battle-display" class="battle-display" hidden>
+            <p id="battle-turn"></p>
+            <p id="battle-time"></p>
+            <ul id="battle-answers"></ul>
+            <p id="battle-winner"></p>
           </section>
-        </div>
-        <aside class="score-panel" aria-label="Rangliste">
-          <div class="score-heading"><span aria-hidden="true">✧</span><div><span class="score-kicker">DER SPIELSTAND</span><h2>Rangliste</h2></div><span aria-hidden="true">✧</span></div>
-          <div class="score-columns" aria-hidden="true"><span>PLATZ</span><span>NAME</span><span>PUNKTE</span></div>
-          <div id="scoreboard" class="scoreboard" aria-live="polite"></div>
-          <div class="score-decoration" aria-hidden="true">🎄 &nbsp; ✦ &nbsp; 🎁 &nbsp; ✦ &nbsp; 🎄</div>
-        </aside>
+          <p id="question-answer" class="question-answer" hidden></p>
+          <div id="buzz-winner" class="buzz-winner" hidden></div>
+        </section>
       </div>
-      <div class="winter-snow" aria-hidden="true">
-        <span>❄</span><span>✦</span><span>❅</span><span>❄</span><span>✧</span><span>❅</span><span>✦</span><span>❄</span>
-      </div>
-      <p id="question-answer" class="question-answer" hidden></p>
-      <div id="buzz-winner" class="buzz-winner" hidden></div>
-    </section>
+      <aside class="score-panel" aria-label="Rangliste">
+        <div class="score-heading"><span aria-hidden="true">✧</span><div><span class="score-kicker">DER SPIELSTAND</span><h2>Rangliste</h2></div><span aria-hidden="true">✧</span></div>
+        <div class="score-columns" aria-hidden="true"><span>PLATZ</span><span>NAME</span><span>PUNKTE</span></div>
+        <div id="scoreboard" class="scoreboard" aria-live="polite"></div>
+        <div class="score-decoration" aria-hidden="true">🎄 &nbsp; ✦ &nbsp; 🎁 &nbsp; ✦ &nbsp; 🎄</div>
+      </aside>
+    </div>
+    <div class="winter-snow" aria-hidden="true">
+      <span>❄</span><span>✦</span><span>❅</span><span>❄</span><span>✧</span><span>❅</span><span>✦</span><span>❄</span>
+    </div>
+    <div class="stage-gifts" aria-hidden="true">🎁 &nbsp; 🎄 &nbsp; 🎁</div>
     <div id="snow-layer" class="snow-layer" aria-hidden="true"></div>
   </main>
   <div id="snowball-layer" class="snowball-layer" aria-hidden="true"></div>

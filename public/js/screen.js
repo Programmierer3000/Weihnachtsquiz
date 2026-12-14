@@ -22,11 +22,14 @@
     try {
       audioContext = audioContext || new AudioContext();
       await audioContext.resume();
+      if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
       byId('enable-audio').textContent = 'Ton aktiviert';
       byId('enable-audio').disabled = true;
+      byId('audio-message').textContent = 'Bereit für die Steuerung durch die Moderation.';
       if (pendingAudioCommand) {
-        playAudioCommand(pendingAudioCommand).catch(showAudioError);
+        const command = pendingAudioCommand;
         pendingAudioCommand = null;
+        runAudioCommand(command);
       }
     } catch (error) {
       showAudioError(error);
@@ -63,10 +66,10 @@
         key: `team:${team.name}`,
         score: team.score,
         label: team.name,
-        players: state.players.filter((player) => player.team === team.name).map((player) => player.name).join(' · ')
+        players: state.players.filter((player) => player.team === team.name).map((player) => `${player.icon} ${player.name}`).join(' · ')
       }))
       : state.players.map((player) => ({
-        key: `player:${player.id}`, score: player.score, label: player.name, players: ''
+        key: `player:${player.id}`, score: player.score, label: `${player.icon} ${player.name}`, players: ''
       }));
     const sortedScores = scoreEntries.slice().sort((a, b) => b.score - a.score);
     const nextSignature = JSON.stringify(sortedScores);
@@ -97,8 +100,13 @@
     if (launchSnowball) animateSnowball(activeTileEffect);
     if (state.audio && state.audio.id !== lastAudioCommand) {
       lastAudioCommand = state.audio.id;
-      if (!audioContext || audioContext.state !== 'running') pendingAudioCommand = state.audio;
-      else playAudioCommand(state.audio).catch(showAudioError);
+      if (state.audio.command !== 'stop' && (!audioContext || audioContext.state !== 'running')) {
+        pendingAudioCommand = state.audio;
+        byId('audio-message').textContent = 'Bitte zuerst den Ton auf diesem Gerät aktivieren.';
+      } else {
+        pendingAudioCommand = null;
+        runAudioCommand(state.audio);
+      }
     }
   }
 
@@ -107,7 +115,6 @@
     const { categoryIndex, levelIndex } = state.currentTile;
     byId('question-category').textContent = `${state.categories[categoryIndex]} · ${([100, 200, 300, 400, 500][levelIndex])} Punkte`;
     byId('question-prompt').textContent = state.question?.question || '';
-    byId('enable-audio').hidden = state.question?.type !== 'audio' || !state.question.media;
     byId('question-answer').hidden = !state.answerRevealed;
     byId('question-answer').textContent = state.answerRevealed ? state.question?.answer || '' : '';
     byId('vote-summary').hidden = !state.answerSummary;
@@ -228,16 +235,26 @@
     }));
   }
 
+  function runAudioCommand(command) {
+    playAudioCommand(command).catch((error) => {
+      if (command.id === lastAudioCommand) showAudioError(error);
+    });
+  }
+
   async function playAudioCommand(command) {
-    if (!audioContext || audioContext.state !== 'running') {
-      pendingAudioCommand = command;
-      return;
-    }
     if (audioSource) {
       audioSource.stop();
       audioSource = null;
     }
-    if (command.command === 'stop') return;
+    if (command.command === 'stop') {
+      byId('audio-message').textContent = audioContext?.state === 'running' ? 'Wiedergabe gestoppt.' : '';
+      return;
+    }
+    if (!audioContext || audioContext.state !== 'running') {
+      pendingAudioCommand = command;
+      return;
+    }
+    byId('audio-message').textContent = 'Audiodatei wird geladen …';
     const response = await fetch(command.media);
     if (!response.ok) throw new Error(`Audiodatei konnte nicht geladen werden: ${response.status}`);
     const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
@@ -247,11 +264,18 @@
         buffer.getChannelData(channel).reverse();
       }
     }
-    audioSource = audioContext.createBufferSource();
-    audioSource.buffer = buffer;
-    audioSource.connect(audioContext.destination);
-    audioSource.start();
-    byId('audio-message').textContent = '';
+    const source = audioContext.createBufferSource();
+    audioSource = source;
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.onended = () => {
+      if (audioSource === source) {
+        audioSource = null;
+        byId('audio-message').textContent = 'Wiedergabe beendet.';
+      }
+    };
+    source.start();
+    byId('audio-message').textContent = command.command === 'reverse' ? 'Rückwärtswiedergabe läuft.' : 'Originalwiedergabe läuft.';
   }
 
   function showAudioError(error) {

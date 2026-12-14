@@ -30,6 +30,15 @@ Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je f
 
 Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Ein Klick auf „Ton für den Beamer aktivieren“ ist nötig, damit der Browser die Wiedergabe erlaubt. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
 
+### Eigene Songs einbauen
+
+1. Eine Audiodatei, für deren Nutzung du die notwendigen Rechte hast, als MP3 oder WAV unter `public/media/` ablegen, zum Beispiel `public/media/mein-song.mp3`.
+2. In `data/questions.json` in der Kategorie „Song reversed“ ein Feld bearbeiten: `question` und `answer` anpassen und `"media": "/media/mein-song.mp3"` eintragen. JSON-Kommas und Anführungszeichen beachten. Die Datei muss nicht vorher umgekehrt werden: Das erledigt der Browser.
+3. Den Server nach Änderungen an den Fragen neu starten. Für Render die Audiodatei und die geänderte JSON-Datei ins Repository aufnehmen und den neuen Stand deployen. Bei großen Dateien die Größenbeschränkungen des Hostings beachten.
+4. Den Hauptscreen auf dem Gerät mit Lautsprechern öffnen und dort einmal „Ton für den Beamer aktivieren“ anklicken. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
+
+Beim Beitritt wählen Spielende ein Weihnachts-Icon; es lässt sich danach auf dem Handy ändern und erscheint auch in der Rangliste und Moderation. Das Icon bleibt beim Wiederverbinden und im gespeicherten Spielstand erhalten.
+
 In der Kategorie „Real oder AI“ gibt der Moderator die Abstimmung frei. Jede Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken werden richtige Antworten mit den Feldpunkten belohnt. Das mitgelieferte SVG ist ein künstlich erzeugtes Demobild; echte Foto-Beispiele kannst du mit passenden lokalen Dateien ergänzen.
 
 Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer pro Zug auf 5 bis 60 Sekunden ein. Die Spielenden nennen reihum unterschiedliche Antworten aus der hinterlegten `items`-Liste; eine falsche oder doppelte Antwort sowie ein abgelaufener Timer scheiden die Person aus. Die letzte verbleibende Person erhält die Feldpunkte.

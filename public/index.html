@@ -17,6 +17,15 @@
     <form id="join-form" class="join-card">
       <label for="player-name">Dein Name</label>
       <input id="player-name" name="name" maxlength="24" autocomplete="nickname" required>
+      <label for="join-icon">Dein Weihnachts-Icon</label>
+      <select id="join-icon" name="icon">
+        <option value="🎅">🎅 Weihnachtsmann</option>
+        <option value="🧝">🧝 Weihnachtswichtel</option>
+        <option value="⛄">⛄ Schneemann</option>
+        <option value="🦌">🦌 Rentier</option>
+        <option value="🎄">🎄 Weihnachtsbaum</option>
+        <option value="🎁">🎁 Geschenk</option>
+      </select>
       <label id="join-team-label" for="join-team" hidden>Dein Team</label>
       <select id="join-team" name="team" hidden>
         <option value="Nordpol">Nordpol</option>
@@ -26,6 +35,11 @@
       <p id="join-error" class="error" role="alert"></p>
     </form>
     <section id="game-panel" class="game-panel" hidden>
+      <form id="icon-form" class="icon-form">
+        <label for="player-icon">Dein Weihnachts-Icon</label>
+        <select id="player-icon"></select>
+        <button class="button button-dark" type="submit">Icon ändern</button>
+      </form>
       <p id="player-status" class="player-status">Warte auf die nächste Frage …</p>
       <form id="team-form" class="team-form" hidden>
         <label for="team-choice">Wähle dein Team</label>

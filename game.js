@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const TEAM_NAMES = ['Nordpol', 'Zuckerstangen'];
+const PLAYER_ICONS = ['🎅', '🧝', '⛄', '🦌', '🎄', '🎁'];
 
 const EMPTY_STATE = () => ({
   players: [],
@@ -53,8 +54,8 @@ function createGame(questions, initialState) {
       return counts;
     }, { Real: 0, AI: 0 });
     const publicState = {
-      players: state.players.map(({ id, name, score, connected, eliminated, team }) => ({
-        id, name, score, connected, eliminated, team
+      players: state.players.map(({ id, name, score, connected, eliminated, team, icon }) => ({
+        id, name, score, connected, eliminated, team, icon: PLAYER_ICONS.includes(icon) ? icon : PLAYER_ICONS[0]
       })),
       board: state.board,
       currentTile: state.currentTile,
@@ -108,10 +109,13 @@ function createGame(questions, initialState) {
     return publicState;
   }
 
-  function addPlayer({ id, name, team = null }) {
+  function addPlayer({ id, name, team = null, icon }) {
     const normalizedName = String(name || '').trim().replace(/\s+/g, ' ');
     if (!id || normalizedName.length < 1 || normalizedName.length > 24) {
       return { ok: false, error: 'Name muss 1 bis 24 Zeichen lang sein.' };
+    }
+    if (icon !== undefined && !PLAYER_ICONS.includes(icon)) {
+      return { ok: false, error: 'Bitte wähle ein gültiges Weihnachts-Icon.' };
     }
     const duplicate = state.players.find((player) =>
       player.name.toLocaleLowerCase('de') === normalizedName.toLocaleLowerCase('de') && player.id !== id
@@ -124,6 +128,8 @@ function createGame(questions, initialState) {
       }
       player.name = normalizedName;
       player.connected = true;
+      if (icon !== undefined) player.icon = icon;
+      else if (!PLAYER_ICONS.includes(player.icon)) player.icon = PLAYER_ICONS[0];
       if (state.settings.teamsEnabled) {
         player.team = team;
       } else {
@@ -136,10 +142,19 @@ function createGame(questions, initialState) {
     }
     const newPlayer = {
       id, name: normalizedName, score: 0, connected: true, eliminated: false,
-      team: state.settings.teamsEnabled ? team : null
+      team: state.settings.teamsEnabled ? team : null,
+      icon: icon ?? PLAYER_ICONS[0]
     };
     state.players.push(newPlayer);
     return { ok: true, player: newPlayer };
+  }
+
+  function setPlayerIcon(id, icon) {
+    const player = state.players.find((entry) => entry.id === id);
+    if (!player || !player.connected) return { ok: false, error: 'Bitte zuerst dem Spiel beitreten.' };
+    if (!PLAYER_ICONS.includes(icon)) return { ok: false, error: 'Bitte wähle ein gültiges Weihnachts-Icon.' };
+    player.icon = icon;
+    return { ok: true, icon };
   }
 
   function disconnectPlayer(id) {
@@ -542,7 +557,7 @@ function createGame(questions, initialState) {
   }
 
   return {
-    addPlayer, buzzer, submitAnswer, submitBattleAnswer, advanceBattleTime, disconnectPlayer, dispatch, getQuestionData, snapshot,
+    addPlayer, setPlayerIcon, buzzer, submitAnswer, submitBattleAnswer, advanceBattleTime, disconnectPlayer, dispatch, getQuestionData, snapshot,
     getState: () => structuredClone(state)
   };
 }

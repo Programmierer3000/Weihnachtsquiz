@@ -105,7 +105,7 @@
       : imageQuestion ? 'Antworten freigeben' : 'Buzzer öffnen';
     byId('right').hidden = imageQuestion;
     byId('wrong').hidden = imageQuestion;
-    byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.name)}${player.team ? ` · ${QuizUI.escapeHtml(player.team)}` : ''}${player.connected ? '' : ' (offline)'}</span>${state.settings?.teamsEnabled ? '' : `<strong>${QuizUI.formatPoints(player.score)}</strong>`}<button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
+    byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.icon)} ${QuizUI.escapeHtml(player.name)}${player.team ? ` · ${QuizUI.escapeHtml(player.team)}` : ''}${player.connected ? '' : ' (offline)'}</span>${state.settings?.teamsEnabled ? '' : `<strong>${QuizUI.formatPoints(player.score)}</strong>`}<button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
     const teamScores = byId('mod-team-scores');
     teamScores.hidden = !state.settings?.teamsEnabled;
     teamScores.innerHTML = state.settings?.teamsEnabled
