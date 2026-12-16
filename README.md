@@ -28,30 +28,36 @@ Der Moderator-Schlüssel lässt sich mit `MOD_KEY` ändern; der Port kann über 
 
 Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je fünf Stufen. Bible Trivia und Emoji Quiz enthalten pro Stufe eine `series`-Liste aus Paaren `[Frage, Antwort]`. Mediadateien können unter `public/media/` abgelegt und mit einem Pfad wie `/media/datei.mp3` referenziert werden.
 
-Bei Bible Trivia und Emoji Quiz werden alle Fragen einer Stufe nacheinander gespielt. Jede richtige Antwort gibt den Kachelwert; eine falsche Antwort zieht wie bisher den Kachelwert ab. Nach „Richtig“ oder „Antwort zeigen“ führt „Nächste Frage“ zur nächsten Frage. Erst die letzte aufgelöste Frage markiert die Kachel als gespielt. Der Fortschritt wird gespeichert; über „Zurück zum Spielfeld“ kann die Serie pausiert und durch erneute Auswahl der Kachel fortgesetzt werden.
+Bei Bible Trivia, Emoji Quiz und Real oder AI werden alle Fragen einer Stufe nacheinander gespielt. Jede richtige Antwort gibt den Kachelwert; eine falsche Antwort zieht wie bisher den Kachelwert ab. Nach „Richtig“ oder „Antwort zeigen“ führt „Nächste Frage“ zur nächsten Frage. Erst die letzte aufgelöste Frage markiert die Kachel als gespielt. Der Fortschritt wird gespeichert; über „Zurück zum Spielfeld“ kann die Serie pausiert und durch erneute Auswahl der Kachel fortgesetzt werden.
 
-Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Ein Klick auf „Ton für den Beamer aktivieren“ ist nötig, damit der Browser die Wiedergabe erlaubt. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
+Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Die Tonfreigabe wird auf dem Beamer gespeichert und bei erneutem Öffnen automatisch wiederhergestellt. Browser können Audio nach einem Neustart trotzdem blockieren; dann „Ton für den Beamer aktivieren“ einmal anklicken. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
 
 ### Eigene Songs einbauen
 
 1. Eine Audiodatei, für deren Nutzung du die notwendigen Rechte hast, als MP3 oder WAV unter `public/media/` ablegen, zum Beispiel `public/media/mein-song.mp3`.
 2. In `data/questions.json` in der Kategorie „Song reversed“ ein Feld bearbeiten: `question` und `answer` anpassen und `"media": "/media/mein-song.mp3"` eintragen. JSON-Kommas und Anführungszeichen beachten. Die Datei muss nicht vorher umgekehrt werden: Das erledigt der Browser.
 3. Den Server nach Änderungen an den Fragen neu starten. Für Render die Audiodatei und die geänderte JSON-Datei ins Repository aufnehmen und den neuen Stand deployen. Bei großen Dateien die Größenbeschränkungen des Hostings beachten.
-4. Den Hauptscreen auf dem Gerät mit Lautsprechern öffnen und dort einmal „Ton für den Beamer aktivieren“ anklicken. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
+4. Falls der Browser es verlangt, auf dem Hauptscreen einmal „Ton für den Beamer aktivieren“ anklicken. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
 
 Beim Beitritt wählen Spielende ein Weihnachts-Icon; es lässt sich danach auf dem Handy ändern und erscheint auch in der Rangliste und Moderation. Das Icon bleibt beim Wiederverbinden und im gespeicherten Spielstand erhalten.
 
-In der Kategorie „Real oder AI“ gibt der Moderator die Abstimmung frei. Jede Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken werden richtige Antworten mit den Feldpunkten belohnt. Das mitgelieferte SVG ist ein künstlich erzeugtes Demobild; echte Foto-Beispiele kannst du mit passenden lokalen Dateien ergänzen.
+### Bilder für „Real oder AI“
+
+Die Real-Fotos liegen unter `public/media/real/`, die KI-Bilder unter `public/media/ai/`. Unterordner werden ebenfalls durchsucht; damit werden auch `public/media/real/Real Bilder/` und `public/media/ai/KI-Bilder/` verwendet. Lege insgesamt mindestens 15 Bilder in diesen Ordnern ab. Die App mischt Real- und KI-Bilder abwechselnd und ordnet jeder der fünf Punktestufen genau drei davon zu. Die richtige Antwort wird aus dem übergeordneten Ordner (`real` oder `ai`) bestimmt.
+
+Unterstützt werden AVIF, JPEG, JPG, PNG und WebP. Aussagekräftige Dateinamen helfen dabei, die Bilder wiederzuerkennen. Die Bilder werden beim Serverstart eingelesen; starte `npm start` nach dem Hinzufügen oder Umbenennen neu. Sind weniger als 15 Bilder vorhanden, bleiben die betroffenen Punktestufen gesperrt und die Moderation sieht die gefundene Anzahl. Weitere Bilder über die benötigten 15 hinaus bleiben vorerst ungenutzt. Lade nur Bilder hoch, für die du die nötigen Nutzungsrechte hast.
+
+Der Moderator gibt die Abstimmung frei. Jede teilnehmende Person stimmt einmal mit „Real“ oder „AI“ ab; beim Aufdecken erhalten richtige Antworten die Feldpunkte.
 
 Für „Battle Royale“ startet der Moderator eine Runde und stellt den Timer pro Zug auf 5 bis 60 Sekunden ein. Die Spielenden geben reihum Antworten am Handy ein. Nach jeder Eingabe pausiert der Timer, bis die Moderation die Antwort mit „Antwort richtig“ oder „Antwort falsch“ bewertet. Bestätigte Antworten erscheinen auf dem Screen; falsche Antworten oder ein abgelaufener Timer scheiden die Person aus. Die Moderation prüft auch Dopplungen und bei den Bibelbüchern die Reihenfolge. Die Hinweise enthalten eine Reihenfolge ohne Apokryphen; abweichende Bibelausgaben können nach Absprache berücksichtigt werden. Die letzte verbleibende Person erhält die Feldpunkte.
 
-Der Moderator kann den Teammodus vor der ersten Frage ein- oder ausschalten. Beim Beitritt wählen Spielende zwischen „Nordpol“ und „Zuckerstangen“; Punkte und Undo werden dem jeweiligen Team gutgeschrieben. Wenn der Teammodus erst nach dem Beitritt eingeschaltet wird, können noch nicht zugeordnete Spielende ihr Team direkt auf dem Handy wählen. Nach Beginn der ersten Frage ist ein Wechsel des Modus gesperrt, damit bereits vergebene Punkte nicht verloren gehen; zum Wechsel ein neues Spiel starten.
+Es gibt keinen separaten Teammodus mehr: Jeder Eintrag in der Rangliste ist eine Wertungseinheit. Spielende können einzeln beitreten oder als Gruppe einen gemeinsamen Teamnamen eingeben und über ein Gerät spielen. Wer mehrere getrennte Einträge mit demselben Namen braucht, sollte sie unterschiedlich benennen.
 
 Der Hauptscreen zeigt einen lokal auf dem Server erzeugten QR-Code zur Beitrittsseite. Für ein lokales Spiel sollte der Hauptscreen über die LAN-Adresse des Rechners geöffnet werden (zum Beispiel `http://192.168.1.20:3000/screen`), damit Handys dieselbe Adresse im QR-Code erreichen können. Online verwendet der Code automatisch die Service-Adresse.
 
 Wenn ein Feld aufgelöst wird, kehrt der Beamer kurz zum Spielfeld zurück: Ein Schneeball trifft das Feld, das anschließend dauerhaft dunkel mit ❄ als gespielt markiert ist. Die Trefferanimation wird bei Neuladen nicht erneut abgespielt.
 
-Mit „Zurück zum Spielfeld“ zeigt die Moderation wieder die Übersicht, ohne Punkte oder gespielte Felder zurückzusetzen. Eine laufende Fragenserie wird pausiert, eine andere noch nicht aufgelöste Frage nach Bestätigung abgebrochen; eine laufende Battle-Royale-Runde muss zuerst beendet werden. Rechts auf dem Beamer zeigt die Rangliste Spieler oder Teams nach Punkten; bei Gleichstand teilen sie sich denselben Platz.
+Mit „Zurück zum Spielfeld“ zeigt die Moderation wieder die Übersicht, ohne Punkte oder gespielte Felder zurückzusetzen. Eine laufende Fragenserie wird pausiert, eine andere noch nicht aufgelöste Frage nach Bestätigung abgebrochen; eine laufende Battle-Royale-Runde muss zuerst beendet werden. Rechts auf dem Beamer zeigt die Rangliste alle Personen und Team-Einträge nach Punkten; bei Gleichstand teilen sie sich denselben Platz.
 
 ## Spielstand sichern
 

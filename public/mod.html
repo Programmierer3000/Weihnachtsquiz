@@ -12,10 +12,6 @@
   <main class="mod-layout">
     <section class="mod-board-panel">
       <h2>Spielfeld</h2>
-      <label class="team-mode-toggle">
-        <input id="team-mode" type="checkbox">
-        Teammodus · Nordpol gegen Zuckerstangen
-      </label>
       <div id="mod-board" class="mod-board"></div>
     </section>
     <section id="current-question" class="current-question">
@@ -26,7 +22,7 @@
       <div id="mod-media" class="mod-media"></div>
       <div id="vote-results" class="vote-results" hidden></div>
       <div id="audio-controls" class="audio-controls" hidden>
-        <p>Der Ton läuft auf dem Hauptscreen. Dort einmal „Ton für den Beamer aktivieren“ anklicken.</p>
+        <p>Der Ton läuft auf dem Hauptscreen. Falls nötig, dort einmal „Ton für den Beamer aktivieren“ anklicken.</p>
         <button id="play-reversed" class="button button-dark">Rückwärts abspielen</button>
         <button id="stop-audio" class="button button-dark">Stopp</button>
         <button id="play-original" class="button button-gold" hidden>Original abspielen</button>
@@ -43,7 +39,6 @@
         <button id="battle-incorrect" class="button button-red" hidden>Antwort falsch</button>
       </div>
       <div id="mod-players" class="mod-players"></div>
-      <div id="mod-team-scores" class="mod-team-scores" hidden></div>
     </section>
   </main>
   <footer class="control-bar">

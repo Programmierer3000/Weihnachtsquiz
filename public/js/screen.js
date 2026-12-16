@@ -1,6 +1,7 @@
 (() => {
   const socket = io();
   const byId = (id) => document.getElementById(id);
+  const audioEnabledKey = 'weihnachtsquiz-screen-audio-enabled';
   let lastSnow = 0;
   let audioContext = null;
   let audioSource = null;
@@ -18,23 +19,48 @@
   let tileEffectTimers = [];
   socket.on('state', render);
   loadJoinQr();
-  byId('enable-audio').addEventListener('click', async () => {
-    try {
-      audioContext = audioContext || new AudioContext();
-      await audioContext.resume();
-      if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
-      byId('enable-audio').textContent = 'Ton aktiviert';
-      byId('enable-audio').disabled = true;
-      byId('audio-message').textContent = 'Bereit für die Steuerung durch die Moderation.';
-      if (pendingAudioCommand) {
-        const command = pendingAudioCommand;
-        pendingAudioCommand = null;
-        runAudioCommand(command);
+  byId('enable-audio').addEventListener('click', () => enableAudio().catch(showAudioError));
+  if (localStorage.getItem(audioEnabledKey) === 'true') {
+    enableAudio().catch(() => {
+      byId('audio-message').textContent = 'Bitte einmal „Ton für den Beamer aktivieren“ anklicken, damit der Browser die Wiedergabe freigibt.';
+    });
+  }
+
+  async function enableAudio() {
+    audioContext = audioContext || new AudioContext();
+    await audioContext.resume();
+    if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
+    localStorage.setItem(audioEnabledKey, 'true');
+    audioContext.onstatechange = () => {
+      if (audioContext.state === 'suspended' && localStorage.getItem(audioEnabledKey) === 'true') {
+        audioContext.resume().then(() => {
+          if (audioContext.state !== 'running') return;
+          updateAudioEnabled();
+          runPendingAudioCommand();
+        }).catch((error) => {
+          const button = byId('enable-audio');
+          button.disabled = false;
+          button.textContent = '🔊 Ton für den Beamer aktivieren';
+          showAudioError(error);
+        });
       }
-    } catch (error) {
-      showAudioError(error);
-    }
-  });
+    };
+    updateAudioEnabled();
+    runPendingAudioCommand();
+  }
+
+  function updateAudioEnabled() {
+    byId('enable-audio').textContent = 'Ton aktiviert';
+    byId('enable-audio').disabled = true;
+    byId('audio-message').textContent = 'Ton bleibt auf diesem Gerät aktiviert.';
+  }
+
+  function runPendingAudioCommand() {
+    if (!pendingAudioCommand) return;
+    const command = pendingAudioCommand;
+    pendingAudioCommand = null;
+    runAudioCommand(command);
+  }
 
   function render(state) {
     latestState = state;
@@ -61,16 +87,9 @@
     }
 
     const scoreboard = byId('scoreboard');
-    const scoreEntries = state.settings?.teamsEnabled
-      ? state.teams.map((team) => ({
-        key: `team:${team.name}`,
-        score: team.score,
-        label: team.name,
-        players: state.players.filter((player) => player.team === team.name).map((player) => `${player.icon} ${player.name}`).join(' · ')
-      }))
-      : state.players.map((player) => ({
-        key: `player:${player.id}`, score: player.score, label: `${player.icon} ${player.name}`, players: ''
-      }));
+    const scoreEntries = state.players.map((player) => ({
+      key: `player:${player.id}`, score: player.score, label: `${player.icon} ${player.name}`, players: ''
+    }));
     const sortedScores = scoreEntries.slice().sort((a, b) => b.score - a.score);
     const nextSignature = JSON.stringify(sortedScores);
     if (nextSignature !== scoreSignature) {

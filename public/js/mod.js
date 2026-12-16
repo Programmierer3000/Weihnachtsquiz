@@ -7,7 +7,6 @@
   socket.on('disconnect', () => { byId('mod-connection').textContent = 'Verbindung unterbrochen'; });
   socket.on('state', (nextState) => { state = nextState; render(); });
   socket.on('action-error', (error) => {
-    if (state) byId('team-mode').checked = Boolean(state.settings?.teamsEnabled);
     window.alert(error);
   });
 
@@ -42,9 +41,6 @@
   byId('new-game').addEventListener('click', () => {
     if (window.confirm('Neues Spiel starten? Der Punktestand wird zurückgesetzt.')) action('newgame', { confirmed: true });
   });
-  byId('team-mode').addEventListener('change', (event) => {
-    action('teamMode', { enabled: event.target.checked });
-  });
   document.addEventListener('keydown', (event) => {
     if (event.target.matches('input, textarea, select')) return;
     if (event.code === 'Space') { event.preventDefault(); action('open', { open: !state?.buzzerOpen }); }
@@ -57,7 +53,6 @@
     byId('show-board').disabled = !state.currentTile || Boolean(state.battle?.active);
     byId('next-question').hidden = !state.series || state.series.number >= state.series.total;
     byId('next-question').disabled = !state.answerRevealed;
-    byId('team-mode').checked = Boolean(state.settings?.teamsEnabled);
     const board = byId('mod-board');
     board.innerHTML = state.categories.map((category, column) => {
       const cells = [100, 200, 300, 400, 500].map((points, row) => {
@@ -112,12 +107,7 @@
       : imageQuestion ? 'Antworten freigeben' : 'Buzzer öffnen';
     byId('right').hidden = imageQuestion;
     byId('wrong').hidden = imageQuestion;
-    byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.icon)} ${QuizUI.escapeHtml(player.name)}${player.team ? ` · ${QuizUI.escapeHtml(player.team)}` : ''}${player.connected ? '' : ' (offline)'}</span>${state.settings?.teamsEnabled ? '' : `<strong>${QuizUI.formatPoints(player.score)}</strong>`}<button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
-    const teamScores = byId('mod-team-scores');
-    teamScores.hidden = !state.settings?.teamsEnabled;
-    teamScores.innerHTML = state.settings?.teamsEnabled
-      ? state.teams.map((team) => `<strong>${QuizUI.escapeHtml(team.name)}: ${QuizUI.formatPoints(team.score)}</strong>`).join(' · ')
-      : '';
+    byId('mod-players').innerHTML = state.players.map((player) => `<div class="mod-player"><span>${QuizUI.escapeHtml(player.icon)} ${QuizUI.escapeHtml(player.name)}${player.connected ? '' : ' (offline)'}</span><strong>${QuizUI.formatPoints(player.score)}</strong><button data-score="${player.id}" data-delta="100">+100</button><button data-score="${player.id}" data-delta="-100">−100</button><button data-kick="${player.id}">Entfernen</button></div>`).join('');
     byId('mod-players').querySelectorAll('[data-score]').forEach((button) => button.addEventListener('click', () => action('score', { playerId: button.dataset.score, delta: Number(button.dataset.delta) })));
     byId('mod-players').querySelectorAll('[data-kick]').forEach((button) => button.addEventListener('click', () => action('kick', { playerId: button.dataset.kick })));
     byId('audio-controls').hidden = state.question?.type !== 'audio' || !state.question.media;

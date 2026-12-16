@@ -32,7 +32,6 @@ function registerSockets(io, game, modKey, persistState) {
       const result = game.addPlayer({
         id: String(payload.id || ''),
         name: payload.name,
-        team: payload.team || null,
         icon: payload.icon
       });
       if (!result.ok) {
@@ -42,7 +41,7 @@ function registerSockets(io, game, modKey, persistState) {
       playerId = result.player.id;
       socket.data.playerId = playerId;
       socket.join(`player:${playerId}`);
-      socket.emit('joined', { id: playerId, name: result.player.name, team: result.player.team, icon: result.player.icon });
+      socket.emit('joined', { id: playerId, name: result.player.name, icon: result.player.icon });
       persistCurrentState();
       emitState(io, game, modKey);
     });

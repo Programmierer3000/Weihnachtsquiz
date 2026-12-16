@@ -1,8 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { createGame, loadQuestions } = require('../game');
+const config = require('../config');
 
-const questions = loadQuestions(require('../config').QUESTIONS_PATH);
+const questions = loadQuestions(config.QUESTIONS_PATH);
 
 function setup() {
   const game = createGame(questions);
@@ -11,6 +15,20 @@ function setup() {
   game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
   game.dispatch('open', { open: true });
   return game;
+}
+
+function setupImageQuestions() {
+  const imageQuestions = structuredClone(questions);
+  imageQuestions[4].questions[0] = {
+    type: 'image',
+    series: ['AI', 'Real', 'AI'].map((answer, index) => ({
+      type: 'image',
+      question: 'Ist dieses Bild echt oder KI-generiert?',
+      answer,
+      media: `/media/${answer.toLowerCase()}/${index}.jpg`
+    }))
+  };
+  return imageQuestions;
 }
 
 test('Buzzer speichert die Reihenfolge und weist doppelte Buzzes ab', () => {
@@ -97,26 +115,19 @@ test('Punktevergabe kann rückgängig gemacht werden', () => {
   assert.equal(game.snapshot('mod').players[0].score, 0);
 });
 
-test('Teammodus verlangt Teamwahl und vergibt Punkte an das Team mit Undo', () => {
+test('Personen oder Teams spielen als einzelner Name mit eigener Wertung', () => {
   const game = createGame(questions);
-  game.addPlayer({ id: 'a', name: 'Anna' });
-  game.addPlayer({ id: 'b', name: 'Ben' });
-  assert.equal(game.dispatch('teamMode', { enabled: true }).ok, true);
-  assert.equal(game.addPlayer({ id: 'a', name: 'Anna' }).ok, false);
-  assert.equal(game.addPlayer({ id: 'a', name: 'Anna', team: 'Nordpol' }).ok, true);
-  assert.equal(game.addPlayer({ id: 'b', name: 'Ben', team: 'Zuckerstangen' }).ok, true);
+  game.addPlayer({ id: 'a', name: 'Nordpol', team: 'Zuckerstangen' });
 
   game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
   game.dispatch('open', { open: true });
   game.buzzer('a');
   assert.equal(game.dispatch('right').ok, true);
-  assert.deepEqual(game.snapshot('screen').teams, [
-    { name: 'Nordpol', score: 100 },
-    { name: 'Zuckerstangen', score: 0 }
-  ]);
-  assert.equal(game.snapshot('screen').players[0].score, 0);
+  assert.equal(game.snapshot('screen').players[0].score, 100);
+  assert.equal(game.snapshot('screen').teams, undefined);
+  assert.equal(game.snapshot('screen').settings, undefined);
   game.dispatch('undo');
-  assert.equal(game.snapshot('screen').teams[0].score, 0);
+  assert.equal(game.snapshot('screen').players[0].score, 0);
 });
 
 test('Weihnachts-Icons werden validiert und beim Wiederverbinden und Wiederherstellen erhalten', () => {
@@ -142,27 +153,19 @@ test('Alte Spielstände ohne Icon erhalten beim Wiederverbinden ein Standard-Ico
   assert.equal(game.addPlayer({ id: 'a', name: 'Anna' }).player.icon, '🎅');
 });
 
-test('Teammodus lässt sich nach Beginn des Spiels nicht mehr umschalten', () => {
-  const game = createGame(questions);
-  game.dispatch('tile', { categoryIndex: 1, levelIndex: 0 });
-  assert.equal(game.dispatch('teamMode', { enabled: true }).ok, false);
-  assert.equal(game.snapshot('screen').settings.teamsEnabled, false);
-});
-
-test('Real-oder-AI-Punkte gehen im Teammodus an das jeweilige Team und sind rückgängig', () => {
-  const game = createGame(questions);
-  game.dispatch('teamMode', { enabled: true });
-  game.addPlayer({ id: 'a', name: 'Anna', team: 'Nordpol' });
-  game.addPlayer({ id: 'b', name: 'Ben', team: 'Zuckerstangen' });
+test('Real-oder-AI-Punkte gehen an richtige Antworten und sind rückgängig', () => {
+  const game = createGame(setupImageQuestions());
+  game.addPlayer({ id: 'a', name: 'Anna' });
+  game.addPlayer({ id: 'b', name: 'Ben' });
   game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
   game.dispatch('open', { open: true });
   game.submitAnswer('a', 'AI');
-  game.submitAnswer('b', 'AI');
+  game.submitAnswer('b', 'Real');
   game.dispatch('reveal');
 
-  assert.deepEqual(game.snapshot('screen').teams.map((team) => team.score), [100, 100]);
+  assert.deepEqual(game.snapshot('screen').players.map((player) => player.score), [100, 0]);
   game.dispatch('undo');
-  assert.deepEqual(game.snapshot('screen').teams.map((team) => team.score), [0, 0]);
+  assert.deepEqual(game.snapshot('screen').players.map((player) => player.score), [0, 0]);
 });
 
 test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
@@ -205,7 +208,7 @@ test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Aufl
 });
 
 test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus', () => {
-  const game = createGame(questions);
+  const game = createGame(setupImageQuestions());
   game.addPlayer({ id: 'a', name: 'Anna' });
   game.addPlayer({ id: 'b', name: 'Ben' });
   game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
@@ -222,13 +225,49 @@ test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus',
   game.dispatch('reveal');
   assert.equal(game.snapshot('screen').question.answer, 'AI');
   assert.deepEqual(game.snapshot('screen').answerSummary, { Real: 1, AI: 1 });
-  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 1, categoryIndex: 4, levelIndex: 0 });
-  assert.equal(game.snapshot('screen').board['4-0'], 'played');
+  assert.equal(game.snapshot('screen').tileEffect, null);
+  assert.equal(game.snapshot('screen').board['4-0'], 'active');
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 100);
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').score, 0);
   game.dispatch('undo');
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 0);
   assert.equal(game.submitAnswer('b', 'AI').ok, false);
+  assert.equal(game.dispatch('nextQuestion').ok, true);
+  assert.equal(game.snapshot('mod').series.number, 2);
+});
+
+test('Real-oder-AI-Bilder werden aus den Real- und AI-Ordnern den fünf Stufen zugeordnet', () => {
+  const mediaDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'weihnachtsquiz-images-'));
+  try {
+    for (const [kind, folder] of [['real', 'Real Bilder'], ['ai', 'KI-Bilder']]) {
+      const directory = path.join(mediaDirectory, kind, folder);
+      fs.mkdirSync(directory, { recursive: true });
+      for (let index = 1; index <= 12; index += 1) {
+        fs.writeFileSync(path.join(directory, `Motiv ${index}.jpg`), 'fixture');
+      }
+    }
+
+    const loadedQuestions = loadQuestions(config.QUESTIONS_PATH, mediaDirectory);
+    const imageLevels = loadedQuestions.find((category) => category.name === 'Real oder AI').questions;
+    assert.deepEqual(imageLevels.map((level) => level.series.length), [3, 3, 3, 3, 3]);
+    assert.deepEqual(imageLevels[0].series.map((image) => image.answer), ['Real', 'AI', 'Real']);
+    assert.equal(imageLevels[0].series[0].media, '/media/real/Real%20Bilder/Motiv%201.jpg');
+    assert.equal(imageLevels[0].series[1].media, '/media/ai/KI-Bilder/Motiv%201.jpg');
+  } finally {
+    fs.rmSync(mediaDirectory, { recursive: true, force: true });
+  }
+});
+
+test('Bildfragen ohne vollständige Bilder bleiben gesperrt und melden die nötige Anzahl', () => {
+  const mediaDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'weihnachtsquiz-no-images-'));
+  try {
+    const game = createGame(loadQuestions(config.QUESTIONS_PATH, mediaDirectory));
+    game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+    assert.equal(game.dispatch('open', { open: true }).ok, false);
+    assert.match(game.dispatch('reveal').error, /mindestens 15 Bilder/);
+  } finally {
+    fs.rmSync(mediaDirectory, { recursive: true, force: true });
+  }
 });
 
 test('Battle Royale ordnet Züge, eliminiert falsche Antworten und beendet Timer ab', () => {
@@ -275,9 +314,15 @@ test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', (
       assert.ok(['text', 'emoji', 'audio', 'image', 'list'].includes(question.type));
       if (question.series) {
         assert.ok(question.series.length > 0);
-        for (const [prompt, answer] of question.series) {
-          assert.equal(typeof prompt, 'string');
-          assert.equal(typeof answer, 'string');
+        for (const entry of question.series) {
+          if (Array.isArray(entry)) {
+            assert.equal(typeof entry[0], 'string');
+            assert.equal(typeof entry[1], 'string');
+          } else {
+            assert.equal(typeof entry.question, 'string');
+            assert.ok(['Real', 'AI'].includes(entry.answer));
+            assert.equal(typeof entry.media, 'string');
+          }
         }
       } else {
         assert.equal(typeof question.question, 'string');
@@ -287,6 +332,7 @@ test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', (
   }
   assert.deepEqual(questions[1].questions.map((question) => question.series.length), [20, 20, 20, 20, 20]);
   assert.deepEqual(questions[2].questions.map((question) => question.series.length), [5, 5, 5, 5, 3]);
+  assert.ok(questions[4].questions.every((question) => question.series?.length === 3 || /Aktuell gefunden: \d+\/15/.test(question.notes)));
 });
 
 test('Serienfortschritt wird gespeichert, zählt jede Frage und markiert erst das letzte Feld', () => {

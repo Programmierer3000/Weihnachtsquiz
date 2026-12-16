@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const TEAM_NAMES = ['Nordpol', 'Zuckerstangen'];
 const PLAYER_ICONS = ['🎅', '🧝', '⛄', '🦌', '🎄', '🎁'];
+const IMAGE_EXTENSIONS = new Set(['.avif', '.jpeg', '.jpg', '.png', '.webp']);
 
 const EMPTY_STATE = () => ({
   players: [],
@@ -17,8 +17,6 @@ const EMPTY_STATE = () => ({
   snow: 0,
   log: [],
   scoreHistory: [],
-  settings: { teamsEnabled: false },
-  teams: [],
   battle: null,
   audio: null,
   tileEffect: null
@@ -36,14 +34,15 @@ function createGame(questions, initialState) {
   }
 
   function normalizeState(saved) {
+    const savedState = { ...saved };
+    delete savedState.settings;
+    delete savedState.teams;
     return {
       ...EMPTY_STATE(),
-      ...saved,
-      players: Array.isArray(saved.players) ? saved.players : [],
+      ...savedState,
+      players: Array.isArray(saved.players) ? saved.players.map(({ team, ...player }) => player) : [],
       board: saved.board && typeof saved.board === 'object' ? saved.board : {},
       seriesProgress: saved.seriesProgress && typeof saved.seriesProgress === 'object' ? saved.seriesProgress : {},
-      settings: { teamsEnabled: false, ...(saved.settings || {}) },
-      teams: Array.isArray(saved.teams) ? saved.teams : [],
       buzzOrder: Array.isArray(saved.buzzOrder) ? saved.buzzOrder : [],
       buzzedPlayers: Array.isArray(saved.buzzedPlayers) ? saved.buzzedPlayers : [],
       answerVotes: saved.answerVotes && typeof saved.answerVotes === 'object' ? saved.answerVotes : {},
@@ -59,7 +58,9 @@ function createGame(questions, initialState) {
     const index = state.seriesProgress[`${tile.categoryIndex}-${tile.levelIndex}`]?.index || 0;
     const entry = field.series[index];
     if (!entry) throw new Error('Ungültiger Fragenserien-Fortschritt im Spielstand.');
-    return { type: field.type, question: entry[0], answer: entry[1] };
+    return Array.isArray(entry)
+      ? { type: field.type, question: entry[0], answer: entry[1] }
+      : { ...field, ...entry };
   }
 
   function getSeries(tile = state.currentTile) {
@@ -90,8 +91,8 @@ function createGame(questions, initialState) {
       return counts;
     }, { Real: 0, AI: 0 });
     const publicState = {
-      players: state.players.map(({ id, name, score, connected, eliminated, team, icon }) => ({
-        id, name, score, connected, eliminated, team, icon: PLAYER_ICONS.includes(icon) ? icon : PLAYER_ICONS[0]
+      players: state.players.map(({ id, name, score, connected, eliminated, icon }) => ({
+        id, name, score, connected, eliminated, icon: PLAYER_ICONS.includes(icon) ? icon : PLAYER_ICONS[0]
       })),
       board: state.board,
       currentTile: state.currentTile,
@@ -113,8 +114,6 @@ function createGame(questions, initialState) {
         : null,
       answerRevealed: state.answerRevealed,
       snow: state.snow,
-      settings: state.settings,
-      teams: state.teams.map(({ name, score }) => ({ name, score })),
       battle: state.battle ? {
         active: state.battle.active,
         order: state.battle.order.map((id) => state.players.find((player) => player.id === id)?.name).filter(Boolean),
@@ -151,7 +150,7 @@ function createGame(questions, initialState) {
     return publicState;
   }
 
-  function addPlayer({ id, name, team = null, icon }) {
+  function addPlayer({ id, name, icon }) {
     const normalizedName = String(name || '').trim().replace(/\s+/g, ' ');
     if (!id || normalizedName.length < 1 || normalizedName.length > 24) {
       return { ok: false, error: 'Name muss 1 bis 24 Zeichen lang sein.' };
@@ -165,26 +164,14 @@ function createGame(questions, initialState) {
     if (duplicate) return { ok: false, error: 'Dieser Name ist bereits vergeben.' };
     const player = state.players.find((entry) => entry.id === id);
     if (player) {
-      if (state.settings.teamsEnabled && !TEAM_NAMES.includes(team)) {
-        return { ok: false, error: 'Bitte wähle ein gültiges Team.' };
-      }
       player.name = normalizedName;
       player.connected = true;
       if (icon !== undefined) player.icon = icon;
       else if (!PLAYER_ICONS.includes(player.icon)) player.icon = PLAYER_ICONS[0];
-      if (state.settings.teamsEnabled) {
-        player.team = team;
-      } else {
-        player.team = null;
-      }
       return { ok: true, player };
-    }
-    if (state.settings.teamsEnabled && !TEAM_NAMES.includes(team)) {
-      return { ok: false, error: 'Bitte wähle ein gültiges Team.' };
     }
     const newPlayer = {
       id, name: normalizedName, score: 0, connected: true, eliminated: false,
-      team: state.settings.teamsEnabled ? team : null,
       icon: icon ?? PLAYER_ICONS[0]
     };
     state.players.push(newPlayer);
@@ -206,8 +193,7 @@ function createGame(questions, initialState) {
 
   function buzzer(id) {
     const player = state.players.find((entry) => entry.id === id);
-    if (!player || !player.connected || !state.buzzerOpen || player.eliminated ||
-        (state.settings.teamsEnabled && !player.team) || state.buzzedPlayers.includes(id)) {
+    if (!player || !player.connected || !state.buzzerOpen || player.eliminated || state.buzzedPlayers.includes(id)) {
       return { ok: false };
     }
     state.buzzedPlayers.push(id);
@@ -218,7 +204,7 @@ function createGame(questions, initialState) {
 
   function submitAnswer(id, answer) {
     const player = state.players.find((entry) => entry.id === id);
-    if (!player || !player.connected || player.eliminated || (state.settings.teamsEnabled && !player.team)) {
+    if (!player || !player.connected || player.eliminated) {
       return { ok: false, error: 'Spieler nicht verfügbar.' };
     }
     if (!state.currentTile || getQuestion()?.type !== 'image' || !state.buzzerOpen || state.answerRevealed) {
@@ -233,17 +219,6 @@ function createGame(questions, initialState) {
   }
 
   function recordScore(player, delta, reason) {
-    if (state.settings.teamsEnabled) {
-      const team = state.teams.find((entry) => entry.name === player.team);
-      if (!team) return { ok: false, error: 'Spieler muss zuerst ein Team wählen.' };
-      const previous = team.score;
-      team.score += delta;
-      state.scoreHistory.push({
-        teamName: team.name, delta, previous, reason, timestamp: Date.now()
-      });
-      state.log.push({ type: 'team-score', team: team.name, delta, reason });
-      return { ok: true };
-    }
     const previous = player.score;
     player.score += delta;
     state.scoreHistory.push({ playerId: player.id, delta, previous, reason, timestamp: Date.now() });
@@ -391,6 +366,9 @@ function createGame(questions, initialState) {
         if (!state.currentTile) return { ok: false, error: 'Wähle zuerst ein Spielfeld.' };
         if (payload.open && state.answerRevealed) return { ok: false, error: 'Die Antwort wurde bereits aufgedeckt.' };
         if (state.battle?.active) return { ok: false, error: 'Der Buzzer ist während Battle Royale gesperrt.' };
+        if (payload.open && getQuestion()?.type === 'image' && !getQuestion()?.media) {
+          return { ok: false, error: getQuestion()?.notes || 'Für diese Bildfrage fehlt noch ein Bild.' };
+        }
         if (state.currentTile.categoryIndex === 0 && getQuestion()?.type === 'list') {
           return { ok: false, error: 'Starte für diese Frage die Battle-Royale-Runde.' };
         }
@@ -408,25 +386,16 @@ function createGame(questions, initialState) {
         if (state.answerRevealed) return { ok: true };
         const question = getQuestion();
         if (question?.type === 'image') {
+          if (!question.media) {
+            return { ok: false, error: question.notes || 'Für diese Bildfrage fehlt noch ein Bild.' };
+          }
           const points = (state.currentTile.levelIndex + 1) * 100;
           const changes = [];
           for (const [playerId, answer] of Object.entries(state.answerVotes)) {
             const player = state.players.find((entry) => entry.id === playerId);
             if (!player || answer !== question.answer) continue;
-            if (state.settings.teamsEnabled) {
-              const team = state.teams.find((entry) => entry.name === player.team);
-              if (!team) continue;
-              let change = changes.find((entry) => entry.teamName === team.name);
-              if (!change) {
-                change = { teamName: team.name, previous: team.score, delta: 0 };
-                changes.push(change);
-              }
-              change.delta += points;
-              team.score += points;
-            } else {
-              changes.push({ playerId, previous: player.score, next: player.score + points });
-              player.score += points;
-            }
+            changes.push({ playerId, previous: player.score, next: player.score + points });
+            player.score += points;
           }
           if (changes.length) {
             state.scoreHistory.push({ changes, reason: 'Real oder AI', timestamp: Date.now() });
@@ -458,9 +427,7 @@ function createGame(questions, initialState) {
         if (state.currentTile?.categoryIndex !== 0 || question?.type !== 'list') {
           return { ok: false, error: 'Wähle zuerst eine Battle-Royale-Aufzählungsfrage.' };
         }
-        const order = state.players
-          .filter((player) => player.connected && (!state.settings.teamsEnabled || player.team))
-          .map((player) => player.id);
+        const order = state.players.filter((player) => player.connected).map((player) => player.id);
         if (order.length < 2) return { ok: false, error: 'Für Battle Royale müssen mindestens zwei Personen verbunden sein.' };
         if (state.board[`${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`] === 'played') {
           return { ok: false, error: 'Dieses Spielfeld wurde bereits gespielt.' };
@@ -555,24 +522,14 @@ function createGame(questions, initialState) {
         if (!entry) return { ok: false, error: 'Keine Punktevergabe zum Rückgängigmachen.' };
         if (entry.changes) {
           for (const change of entry.changes) {
-            if (change.teamName) {
-              const team = state.teams.find((candidate) => candidate.name === change.teamName);
-              if (team) team.score = change.previous;
-            } else {
-              const player = state.players.find((candidate) => candidate.id === change.playerId);
-              if (player) player.score = change.previous;
-            }
+            const player = state.players.find((candidate) => candidate.id === change.playerId);
+            if (player) player.score = change.previous;
           }
           state.log.push({ type: 'undo', player: 'Real oder AI' });
           return { ok: true };
         }
         const player = state.players.find((candidate) => candidate.id === entry.playerId);
-        if (entry.teamName) {
-          const team = state.teams.find((candidate) => candidate.name === entry.teamName);
-          if (team) team.score = entry.previous;
-        } else if (player) {
-          player.score = entry.previous;
-        }
+        if (player) player.score = entry.previous;
         state.log.push({ type: 'undo', player: player?.name || 'Spieler' });
         return { ok: true };
     },
@@ -593,17 +550,6 @@ function createGame(questions, initialState) {
     },
     snow() {
         state.snow += 1;
-        return { ok: true };
-    },
-    teamMode(payload) {
-        const enabled = Boolean(payload.enabled);
-        if (enabled === state.settings.teamsEnabled) return { ok: true };
-        if (state.currentTile || state.scoreHistory.length || Object.keys(state.board).length) {
-          return { ok: false, error: 'Der Teammodus kann nur vor der ersten Frage geändert werden. Starte ein neues Spiel.' };
-        }
-        state.settings.teamsEnabled = enabled;
-        state.teams = enabled ? TEAM_NAMES.map((name) => ({ name, score: 0 })) : [];
-        for (const player of state.players) player.team = null;
         return { ok: true };
     },
     newgame() {
@@ -632,9 +578,63 @@ function createGame(questions, initialState) {
   };
 }
 
-function loadQuestions(filePath) {
+function loadQuestions(filePath, mediaDirectory = path.join(__dirname, 'public', 'media')) {
   const resolvedPath = path.resolve(filePath);
-  return JSON.parse(fs.readFileSync(resolvedPath, 'utf8'));
+  const questions = JSON.parse(fs.readFileSync(resolvedPath, 'utf8'));
+  const imageCategory = questions.find((category) => category.name === 'Real oder AI');
+  if (!imageCategory) return questions;
+
+  const levelPoints = [100, 200, 300, 400, 500];
+  const imagePools = {
+    real: listImages(path.join(mediaDirectory, 'real')),
+    ai: listImages(path.join(mediaDirectory, 'ai'))
+  };
+  const availableImages = [];
+  let nextKind = 'real';
+  while (imagePools.real.length || imagePools.ai.length) {
+    const kind = imagePools[nextKind].length ? nextKind : nextKind === 'real' ? 'ai' : 'real';
+    const image = imagePools[kind].shift();
+    availableImages.push({
+      kind,
+      media: `/media/${kind}/${image.split(path.sep).map(encodeURIComponent).join('/')}`
+    });
+    nextKind = kind === 'real' ? 'ai' : 'real';
+  }
+
+  imageCategory.questions = levelPoints.map((points, index) => {
+    const images = availableImages.slice(index * 3, index * 3 + 3);
+    if (images.length === 3) {
+      return {
+        type: 'image',
+        series: images.map(({ kind, media }) => ({
+          type: 'image',
+          question: 'Ist dieses Bild echt oder KI-generiert?',
+          answer: kind === 'real' ? 'Real' : 'AI',
+          media
+        }))
+      };
+    }
+
+    return {
+      type: 'image',
+      question: 'Real oder AI?',
+      answer: '',
+      media: null,
+      notes: `Für ${points} Punkte fehlen noch Bilder: Insgesamt werden mindestens 15 Bilder aus public/media/real/ und public/media/ai/ benötigt. Aktuell gefunden: ${availableImages.length}/15.`
+    };
+  });
+  return questions;
+}
+
+function listImages(directory, relativeDirectory = '') {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const relativePath = path.join(relativeDirectory, entry.name);
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return listImages(absolutePath, relativePath);
+    if (!entry.isFile() || !IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) return [];
+    return [relativePath];
+  }).sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 module.exports = { createGame, loadQuestions };

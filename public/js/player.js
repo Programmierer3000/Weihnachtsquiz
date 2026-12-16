@@ -4,7 +4,6 @@
   const connection = byId('connection');
   const form = byId('join-form');
   const input = byId('player-name');
-  const joinTeam = byId('join-team');
   const joinIcon = byId('join-icon');
   const playerIcon = byId('player-icon');
   playerIcon.replaceChildren(...Array.from(joinIcon.options, (option) => option.cloneNode(true)));
@@ -13,7 +12,6 @@
   const buzzer = byId('buzzer');
   const label = byId('buzzer-label');
   const battleForm = byId('battle-form');
-  const teamForm = byId('team-form');
   const storageId = 'weihnachtsquiz-player-id';
   let playerId = localStorage.getItem(storageId);
   let joined = false;
@@ -29,7 +27,7 @@
     connection.textContent = 'Verbunden';
     const savedName = localStorage.getItem('weihnachtsquiz-player-name');
     if (savedName) socket.emit('join', {
-      id: playerId, name: savedName, team: localStorage.getItem('weihnachtsquiz-player-team'),
+      id: playerId, name: savedName,
       icon: localStorage.getItem('weihnachtsquiz-player-icon') || undefined
     });
   });
@@ -37,11 +35,10 @@
     connection.textContent = 'Verbindung unterbrochen …';
     render();
   });
-  socket.on('joined', ({ name, team, icon }) => {
+  socket.on('joined', ({ name, icon }) => {
     joined = true;
     input.value = name;
     localStorage.setItem('weihnachtsquiz-player-name', name);
-    if (team) localStorage.setItem('weihnachtsquiz-player-team', team);
     if (icon) {
       localStorage.setItem('weihnachtsquiz-player-icon', icon);
       joinIcon.value = icon;
@@ -54,13 +51,6 @@
   socket.on('join-error', (error) => { byId('join-error').textContent = error; });
   socket.on('state', (nextState) => {
     state = nextState;
-    const teamsEnabled = Boolean(state.settings?.teamsEnabled);
-    byId('join-team-label').hidden = !teamsEnabled;
-    joinTeam.hidden = !teamsEnabled;
-    joinTeam.required = teamsEnabled;
-    if (teamsEnabled && localStorage.getItem('weihnachtsquiz-player-team')) {
-      joinTeam.value = localStorage.getItem('weihnachtsquiz-player-team');
-    }
     render();
   });
   socket.on('buzz-accepted', () => {
@@ -85,17 +75,11 @@
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    socket.emit('join', { id: playerId, name: input.value, team: joinTeam.value, icon: joinIcon.value });
+    socket.emit('join', { id: playerId, name: input.value, icon: joinIcon.value });
   });
   byId('icon-form').addEventListener('submit', (event) => {
     event.preventDefault();
     socket.emit('set-icon', playerIcon.value);
-  });
-  teamForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const self = state?.players.find((player) => player.id === playerId);
-    if (!self) return;
-    socket.emit('join', { id: playerId, name: self.name, team: byId('team-choice').value });
   });
   buzzer.addEventListener('click', () => {
     if (buzzer.disabled) return;
@@ -114,26 +98,21 @@
   function render() {
     if (!joined || !state) return;
     const self = state.players.find((player) => player.id === playerId);
-    const teamsEnabled = Boolean(state.settings?.teamsEnabled);
-    const needsTeam = teamsEnabled && !self?.team;
-    teamForm.hidden = !needsTeam;
     byId('player-score').textContent = self
-      ? teamsEnabled
-        ? `${self.icon} ${self.name} · ${self.team || 'Kein Team'} · ${QuizUI.formatPoints(state.teams.find((team) => team.name === self.team)?.score || 0)} Punkte`
-        : `${self.icon} ${self.name} · ${QuizUI.formatPoints(self.score)} Punkte`
+      ? `${self.icon} ${self.name} · ${QuizUI.formatPoints(self.score)} Punkte`
       : '';
     const imageQuestion = state.question?.type === 'image';
     const battleQuestion = state.currentTile?.categoryIndex === 0 && state.question?.type === 'list';
     const choices = document.querySelector('.answer-buttons');
     choices.hidden = !imageQuestion || !state.buzzerOpen || state.answerRevealed;
     battleForm.hidden = !battleQuestion || !state.battle?.active || !state.battle.isMyTurn || state.battle.awaitingReview;
-    buzzer.hidden = needsTeam || imageQuestion || battleQuestion;
+    buzzer.hidden = imageQuestion || battleQuestion;
     document.querySelectorAll('.answer-choice').forEach((button) => {
       button.disabled = Boolean(state.playerAnswer) || Boolean(self?.eliminated);
     });
     const playerBuzz = state.playerBuzz;
     const accepted = Boolean(playerBuzz?.position);
-    buzzer.disabled = !socket.connected || !self?.connected || needsTeam || imageQuestion || state.answerRevealed || !state.buzzerOpen || Boolean(playerBuzz?.hasBuzzed) || Boolean(self?.eliminated);
+    buzzer.disabled = !socket.connected || !self?.connected || imageQuestion || state.answerRevealed || !state.buzzerOpen || Boolean(playerBuzz?.hasBuzzed) || Boolean(self?.eliminated);
     buzzer.classList.remove('buzzed');
     if (state.answerRevealed) {
       label.textContent = 'RUNDE BEENDET';
@@ -151,8 +130,6 @@
       ? `Deine Antwort „${state.playerAnswer}“ ist gespeichert.`
       : self?.eliminated
       ? 'Du bist ausgeschieden.'
-      : needsTeam
-        ? 'Wähle ein Team, um mitzuspielen.'
       : state.battle?.active
         ? state.battle.awaitingReview
           ? 'Die Moderation prüft die Antwort.'

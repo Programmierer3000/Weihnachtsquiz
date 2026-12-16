@@ -11,7 +11,7 @@ const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server);
-const questions = loadQuestions(config.QUESTIONS_PATH);
+const questions = loadQuestions(config.QUESTIONS_PATH, config.IMAGE_MEDIA_PATH);
 const game = createGame(questions, loadGameState(config.STATE_PATH));
 
 app.use(express.static('public'));

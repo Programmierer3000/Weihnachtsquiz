@@ -15,8 +15,9 @@
       <p id="connection" class="connection">Verbinde …</p>
     </header>
     <form id="join-form" class="join-card">
-      <label for="player-name">Dein Name</label>
+      <label for="player-name">Dein Name oder Teamname</label>
       <input id="player-name" name="name" maxlength="24" autocomplete="nickname" required>
+      <p class="join-hint">Spielt ihr als Team? Tragt einen gemeinsamen Teamnamen ein und spielt über ein Gerät.</p>
       <label for="join-icon">Dein Weihnachts-Icon</label>
       <select id="join-icon" name="icon">
         <option value="🎅">🎅 Weihnachtsmann</option>
@@ -25,11 +26,6 @@
         <option value="🦌">🦌 Rentier</option>
         <option value="🎄">🎄 Weihnachtsbaum</option>
         <option value="🎁">🎁 Geschenk</option>
-      </select>
-      <label id="join-team-label" for="join-team" hidden>Dein Team</label>
-      <select id="join-team" name="team" hidden>
-        <option value="Nordpol">Nordpol</option>
-        <option value="Zuckerstangen">Zuckerstangen</option>
       </select>
       <button class="button button-gold" type="submit">Beitreten</button>
       <p id="join-error" class="error" role="alert"></p>
@@ -41,14 +37,6 @@
         <button class="button button-dark" type="submit">Icon ändern</button>
       </form>
       <p id="player-status" class="player-status">Warte auf die nächste Frage …</p>
-      <form id="team-form" class="team-form" hidden>
-        <label for="team-choice">Wähle dein Team</label>
-        <select id="team-choice">
-          <option value="Nordpol">Nordpol</option>
-          <option value="Zuckerstangen">Zuckerstangen</option>
-        </select>
-        <button class="button button-gold" type="submit">Team beitreten</button>
-      </form>
       <form id="battle-form" class="battle-form" hidden>
         <label for="battle-answer">Deine Antwort</label>
         <input id="battle-answer" maxlength="80" autocomplete="off" required>
