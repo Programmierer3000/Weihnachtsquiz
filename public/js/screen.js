@@ -7,6 +7,7 @@
   let lastAudioCommand = null;
   let pendingAudioCommand = null;
   let audioResumePromise = null;
+  let audioBlockedTimer = null;
   const scoreValues = new Map();
   const scoreAnimations = new Map();
   let scoreSignature = null;
@@ -30,42 +31,59 @@
   tryResumeAudio();
 
   function resumeFromGesture() {
-    resumeAudio().then(() => {
+    resumeAudio(true).then(() => {
       updateAudioEnabled();
       runPendingAudioCommand();
     }).catch(showAudioError);
   }
 
   function tryResumeAudio() {
-    if (document.visibilityState === 'hidden') return;
     resumeAudio().then(() => {
       updateAudioEnabled();
       runPendingAudioCommand();
     }).catch((error) => {
-      if (pendingAudioCommand) showAudioError(error);
+      showAudioError(error);
     });
   }
 
-  function resumeAudio() {
+  function resumeAudio(fromGesture = false) {
     if (audioContext?.state === 'running') return Promise.resolve();
-    if (audioResumePromise) return audioResumePromise;
+    if (audioResumePromise && !fromGesture) return audioResumePromise;
     audioContext = audioContext || new AudioContext();
     audioContext.onstatechange = () => {
       if (audioContext.state === 'running') {
         updateAudioEnabled();
         runPendingAudioCommand();
+      } else if (audioContext.state === 'suspended' || audioContext.state === 'interrupted') {
+        scheduleAudioBlockedMessage();
       }
     };
-    audioResumePromise = audioContext.resume().then(() => {
+    scheduleAudioBlockedMessage();
+    const resumePromise = audioContext.resume().then(() => {
       if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
     }).finally(() => {
-      audioResumePromise = null;
+      if (audioResumePromise === resumePromise) audioResumePromise = null;
     });
+    audioResumePromise = resumePromise;
     return audioResumePromise;
+  }
+
+  function scheduleAudioBlockedMessage() {
+    if (audioBlockedTimer !== null) return;
+    audioBlockedTimer = window.setTimeout(() => {
+      audioBlockedTimer = null;
+      if (audioContext && audioContext.state !== 'running') {
+        byId('audio-message').textContent = 'Audio blockiert oder pausiert. Autoplay mit Ton im Browser für diese Seite erlauben.';
+      }
+    }, 1500);
   }
 
   function updateAudioEnabled() {
     if (!audioContext || audioContext.state !== 'running') return;
+    if (audioBlockedTimer !== null) {
+      window.clearTimeout(audioBlockedTimer);
+      audioBlockedTimer = null;
+    }
     byId('audio-message').textContent = 'Beamer-Audio bereit.';
   }
 
@@ -294,6 +312,11 @@
     if (!response.ok) throw new Error(`Audiodatei konnte nicht geladen werden: ${response.status}`);
     const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
     if (command.id !== lastAudioCommand) return;
+    if (audioContext.state !== 'running') {
+      pendingAudioCommand = command;
+      tryResumeAudio();
+      return;
+    }
     const reverseBuffer = (command.command === 'reverse') !== command.mediaReversed;
     if (reverseBuffer) {
       for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
@@ -315,10 +338,6 @@
   }
 
   function showAudioError(error) {
-    if (error.name === 'NotAllowedError' || audioContext?.state === 'suspended') {
-      byId('audio-message').textContent = 'Der Browser blockiert Audio-Autoplay. Öffne den Hauptscreen mit scripts/open-screen-with-audio.ps1.';
-      return;
-    }
     byId('audio-message').textContent = `Audiofehler: ${error.message}`;
   }
 
