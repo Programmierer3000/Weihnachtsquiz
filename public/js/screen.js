@@ -315,6 +315,10 @@
   }
 
   function showAudioError(error) {
+    if (error.name === 'NotAllowedError' || audioContext?.state === 'suspended') {
+      byId('audio-message').textContent = 'Der Browser blockiert Audio-Autoplay. Öffne den Hauptscreen mit scripts/open-screen-with-audio.ps1.';
+      return;
+    }
     byId('audio-message').textContent = `Audiofehler: ${error.message}`;
   }
 

@@ -17,6 +17,8 @@ Danach im Browser öffnen:
 
 Der Moderator-Schlüssel lässt sich mit `MOD_KEY` ändern; der Port kann über `PORT` gesetzt werden. Zum Prüfen der Spiellogik: `npm test`.
 
+Unter Windows den Hauptscreen mit Ton über `.\scripts\open-screen-with-audio.ps1` starten. Das Skript öffnet Chrome oder Edge mit erlaubtem Audio-Autoplay in einem eigenen Browserprofil; dadurch kann ein Lied direkt durch die Moderation gestartet werden. Für eine andere Server-Adresse die URL als Parameter übergeben, zum Beispiel `.\scripts\open-screen-with-audio.ps1 -Url "https://dein-quiz.example.com/screen"`. Der Server muss bereits laufen.
+
 ## Hosting auf Render
 
 1. Das Projekt als Node-Web-Service mit dem Repository verbinden.
@@ -32,14 +34,14 @@ Bei Bible Trivia, Emoji Quiz und Real oder AI werden alle Fragen einer Stufe nac
 
 „Song reversed“ ist die letzte Kategorie. Stufe 1 enthält „All I Want for Christmas Is You“, „Go Tell It on the Mountain“ und „Last Christmas“; Stufe 2 „Feliz Navidad“, „Jingle Bells“ und „Rockin' Around the Christmas Tree“; Stufe 3 „O Holy Night“, „Joy to the World“ und „It's Beginning to Look a Lot Like Christmas“. Stufe 4 enthält „Carol of the Bells“ und Stufe 5 „Here Comes Santa Claus“. Die Songs einer Stufe werden nacheinander gespielt und aufgelöst.
 
-Die Audiodateien liegen unter `public/media/songs/`. Die mit `_reversed` angelieferten Dateien werden für die Challenge direkt abgespielt; „Here Comes Santa Claus“ wird für die Challenge im Browser umgekehrt. Nach „Antwort zeigen“ kann die Moderation über „Original abspielen“ die normale Fassung hören. Der Beamer versucht, Audio automatisch vorzubereiten und jeden Moderator-Befehl direkt abzuspielen. Browser können automatisches Audio aus Sicherheitsgründen blockieren; für einen Start ohne Interaktion muss die Autoplay-Audio-Wiedergabe im Beamer-Browser erlaubt sein. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen.
+Die Audiodateien liegen unter `public/media/songs/`. Die mit `_reversed` angelieferten Dateien werden für die Challenge direkt abgespielt; „Here Comes Santa Claus“ wird für die Challenge im Browser umgekehrt. Nach „Antwort zeigen“ kann die Moderation über „Original abspielen“ die normale Fassung hören. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Für sofortigen Start ohne Klick muss der Hauptscreen mit erlaubtem Audio-Autoplay geöffnet sein; unter Windows übernimmt das `.\scripts\open-screen-with-audio.ps1`.
 
 ### Eigene Songs einbauen
 
 1. Eine Audiodatei, für deren Nutzung du die notwendigen Rechte hast, als MP3 oder WAV unter `public/media/songs/` ablegen.
 2. In `data/questions.json` in der Kategorie „Song reversed“ ein Serien-Element bearbeiten: `question`, `answer` und `media` anpassen. `mediaReversed` auf `true` setzen, wenn die Datei bereits rückwärts abgespielt werden soll; sonst `false`. JSON-Kommas und Anführungszeichen beachten.
 3. Den Server nach Änderungen an den Fragen neu starten. Für Render die Audiodatei und die geänderte JSON-Datei ins Repository aufnehmen und den neuen Stand deployen. Bei großen Dateien die Größenbeschränkungen des Hostings beachten.
-4. Für automatischen Start ohne Klick muss der Beamer-Browser Autoplay mit Ton erlauben. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
+4. Unter Windows den Hauptscreen mit `.\scripts\open-screen-with-audio.ps1` öffnen, damit Chrome/Edge Audio-Autoplay zulässt. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
 
 Beim Beitritt wählen Spielende ein Weihnachts-Icon; es lässt sich danach auf dem Handy ändern und erscheint auch in der Rangliste und Moderation. Das Icon bleibt beim Wiederverbinden und im gespeicherten Spielstand erhalten.
 
