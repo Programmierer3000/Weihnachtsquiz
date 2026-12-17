@@ -163,16 +163,6 @@
     ]
   },
   {
-    "name": "Song reversed",
-    "questions": [
-      { "type": "audio", "question": "Höre dir die rückwärts abgespielte Beispielmelodie an. Welche Töne erkennst du?", "answer": "Siebenmal E5, danach G5–C5–D5–E5.", "notes": "Die Audiodatei ist eine eigens erzeugte Demomelodie. Für Song-Ratespiele kannst du eigene, zur Nutzung freigegebene Ausschnitte hinterlegen.", "media": "/media/sample-song.wav" },
-      { "type": "audio", "question": "Welches Lied verbirgt sich hinter dem rückwärts abgespielten Ausschnitt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
-      { "type": "audio", "question": "Erkenne das Lied im rückwärts abgespielten Klang.", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
-      { "type": "audio", "question": "Welcher Weihnachtssong wurde rückwärts abgespielt?", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null },
-      { "type": "audio", "question": "Erkenne den rückwärts abgespielten Weihnachtsklassiker.", "answer": "Beispiel: eigenen Song und Antwort ergänzen.", "notes": "Eigene Audiodatei in public/media ablegen und den media-Pfad ergänzen.", "media": null }
-    ]
-  },
-  {
     "name": "Real oder AI",
     "questions": [
       { "type": "image", "question": "Real oder AI?", "answer": "", "notes": "Die drei Bilder pro Stufe werden aus public/media/real/ und public/media/ai/ geladen.", "media": null },
@@ -180,6 +170,47 @@
       { "type": "image", "question": "Real oder AI?", "answer": "", "notes": "Die drei Bilder pro Stufe werden aus public/media/real/ und public/media/ai/ geladen.", "media": null },
       { "type": "image", "question": "Real oder AI?", "answer": "", "notes": "Die drei Bilder pro Stufe werden aus public/media/real/ und public/media/ai/ geladen.", "media": null },
       { "type": "image", "question": "Real oder AI?", "answer": "", "notes": "Die drei Bilder pro Stufe werden aus public/media/real/ und public/media/ai/ geladen.", "media": null }
+    ]
+  },
+  {
+    "name": "Song reversed",
+    "questions": [
+      {
+        "type": "audio",
+        "series": [
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "All I Want for Christmas Is You", "media": "/media/songs/100-all-i-want-for-christmas.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Go Tell It on the Mountain", "media": "/media/songs/100-go-tell-it-on-the-mountain.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Last Christmas", "media": "/media/songs/100-last-christmas.wav", "mediaReversed": true }
+        ]
+      },
+      {
+        "type": "audio",
+        "series": [
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Feliz Navidad", "media": "/media/songs/200-feliz-navidad.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Jingle Bells", "media": "/media/songs/200-jingle-bells.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Rockin' Around the Christmas Tree", "media": "/media/songs/200-rocking-around-the-christmas-tree.wav", "mediaReversed": true }
+        ]
+      },
+      {
+        "type": "audio",
+        "series": [
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "O Holy Night", "media": "/media/songs/300-holy-night.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Joy to the World", "media": "/media/songs/300-joy-to-the-world.wav", "mediaReversed": true },
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "It's Beginning to Look a Lot Like Christmas", "media": "/media/songs/300-beginning-to-look-a-lot-like-christmas.wav", "mediaReversed": true }
+        ]
+      },
+      {
+        "type": "audio",
+        "series": [
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Carol of the Bells", "media": "/media/songs/400-carol-of-the-bells.wav", "mediaReversed": true }
+        ]
+      },
+      {
+        "type": "audio",
+        "series": [
+          { "type": "audio", "question": "Welches Lied hörst du rückwärts?", "answer": "Here Comes Santa Claus", "media": "/media/songs/500-here-comes-santa-claus.wav", "mediaReversed": false }
+        ]
+      }
     ]
   }
 ]

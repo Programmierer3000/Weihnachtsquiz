@@ -1,12 +1,12 @@
 (() => {
   const socket = io();
   const byId = (id) => document.getElementById(id);
-  const audioEnabledKey = 'weihnachtsquiz-screen-audio-enabled';
   let lastSnow = 0;
   let audioContext = null;
   let audioSource = null;
   let lastAudioCommand = null;
   let pendingAudioCommand = null;
+  let audioResumePromise = null;
   const scoreValues = new Map();
   const scoreAnimations = new Map();
   let scoreSignature = null;
@@ -19,40 +19,54 @@
   let tileEffectTimers = [];
   socket.on('state', render);
   loadJoinQr();
-  byId('enable-audio').addEventListener('click', () => enableAudio().catch(showAudioError));
-  if (localStorage.getItem(audioEnabledKey) === 'true') {
-    enableAudio().catch(() => {
-      byId('audio-message').textContent = 'Bitte einmal „Ton für den Beamer aktivieren“ anklicken, damit der Browser die Wiedergabe freigibt.';
+  document.addEventListener('pointerdown', (event) => {
+    if (event.isTrusted) resumeFromGesture();
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.isTrusted) resumeFromGesture();
+  }, true);
+  document.addEventListener('visibilitychange', tryResumeAudio);
+  window.addEventListener('pageshow', tryResumeAudio);
+  tryResumeAudio();
+
+  function resumeFromGesture() {
+    resumeAudio().then(() => {
+      updateAudioEnabled();
+      runPendingAudioCommand();
+    }).catch(showAudioError);
+  }
+
+  function tryResumeAudio() {
+    if (document.visibilityState === 'hidden') return;
+    resumeAudio().then(() => {
+      updateAudioEnabled();
+      runPendingAudioCommand();
+    }).catch((error) => {
+      if (pendingAudioCommand) showAudioError(error);
     });
   }
 
-  async function enableAudio() {
+  function resumeAudio() {
+    if (audioContext?.state === 'running') return Promise.resolve();
+    if (audioResumePromise) return audioResumePromise;
     audioContext = audioContext || new AudioContext();
-    await audioContext.resume();
-    if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
-    localStorage.setItem(audioEnabledKey, 'true');
     audioContext.onstatechange = () => {
-      if (audioContext.state === 'suspended' && localStorage.getItem(audioEnabledKey) === 'true') {
-        audioContext.resume().then(() => {
-          if (audioContext.state !== 'running') return;
-          updateAudioEnabled();
-          runPendingAudioCommand();
-        }).catch((error) => {
-          const button = byId('enable-audio');
-          button.disabled = false;
-          button.textContent = '🔊 Ton für den Beamer aktivieren';
-          showAudioError(error);
-        });
+      if (audioContext.state === 'running') {
+        updateAudioEnabled();
+        runPendingAudioCommand();
       }
     };
-    updateAudioEnabled();
-    runPendingAudioCommand();
+    audioResumePromise = audioContext.resume().then(() => {
+      if (audioContext.state !== 'running') throw new Error('Der Browser hat die Tonfreigabe nicht erteilt.');
+    }).finally(() => {
+      audioResumePromise = null;
+    });
+    return audioResumePromise;
   }
 
   function updateAudioEnabled() {
-    byId('enable-audio').textContent = 'Ton aktiviert';
-    byId('enable-audio').disabled = true;
-    byId('audio-message').textContent = 'Ton bleibt auf diesem Gerät aktiviert.';
+    if (!audioContext || audioContext.state !== 'running') return;
+    byId('audio-message').textContent = 'Beamer-Audio bereit.';
   }
 
   function runPendingAudioCommand() {
@@ -121,7 +135,8 @@
       lastAudioCommand = state.audio.id;
       if (state.audio.command !== 'stop' && (!audioContext || audioContext.state !== 'running')) {
         pendingAudioCommand = state.audio;
-        byId('audio-message').textContent = 'Bitte zuerst den Ton auf diesem Gerät aktivieren.';
+        byId('audio-message').textContent = 'Song startet …';
+        tryResumeAudio();
       } else {
         pendingAudioCommand = null;
         runAudioCommand(state.audio);
@@ -271,6 +286,7 @@
     }
     if (!audioContext || audioContext.state !== 'running') {
       pendingAudioCommand = command;
+      tryResumeAudio();
       return;
     }
     byId('audio-message').textContent = 'Audiodatei wird geladen …';
@@ -278,7 +294,8 @@
     if (!response.ok) throw new Error(`Audiodatei konnte nicht geladen werden: ${response.status}`);
     const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
     if (command.id !== lastAudioCommand) return;
-    if (command.command === 'reverse') {
+    const reverseBuffer = (command.command === 'reverse') !== command.mediaReversed;
+    if (reverseBuffer) {
       for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
         buffer.getChannelData(channel).reverse();
       }

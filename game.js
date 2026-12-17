@@ -3,7 +3,8 @@ const path = require('node:path');
 const PLAYER_ICONS = ['🎅', '🧝', '⛄', '🦌', '🎄', '🎁'];
 const IMAGE_EXTENSIONS = new Set(['.avif', '.jpeg', '.jpg', '.png', '.webp']);
 
-const EMPTY_STATE = () => ({
+const EMPTY_STATE = (categoryOrder = []) => ({
+  categoryOrder,
   players: [],
   board: {},
   seriesProgress: {},
@@ -23,7 +24,8 @@ const EMPTY_STATE = () => ({
 });
 
 function createGame(questions, initialState) {
-  let state = initialState ? normalizeState(initialState) : EMPTY_STATE();
+  const categoryOrder = questions.map((category) => category.name);
+  let state = initialState ? normalizeState(initialState) : EMPTY_STATE(categoryOrder);
   let tileEffectSequence = Number(state.tileEffect?.id) || 0;
   if (state.currentTile) {
     const key = `${state.currentTile.categoryIndex}-${state.currentTile.levelIndex}`;
@@ -34,15 +36,40 @@ function createGame(questions, initialState) {
   }
 
   function normalizeState(saved) {
+    const previousOrder = Array.isArray(saved.categoryOrder)
+      ? saved.categoryOrder
+      : ['Battle Royale', 'Bible Trivia', 'Emoji Quiz', 'Song reversed', 'Real oder AI'];
+    const remapCategoryIndex = (index) => {
+      const categoryName = previousOrder[index];
+      const nextIndex = categoryOrder.indexOf(categoryName);
+      return nextIndex < 0 ? index : nextIndex;
+    };
     const savedState = { ...saved };
     delete savedState.settings;
     delete savedState.teams;
+    savedState.categoryOrder = categoryOrder;
+    if (previousOrder.join('\0') !== categoryOrder.join('\0')) {
+      savedState.board = Object.fromEntries(Object.entries(saved.board || {}).map(([key, value]) => {
+        const [categoryIndex, levelIndex] = key.split('-').map(Number);
+        return [`${remapCategoryIndex(categoryIndex)}-${levelIndex}`, value];
+      }));
+      savedState.seriesProgress = Object.fromEntries(Object.entries(saved.seriesProgress || {}).map(([key, value]) => {
+        const [categoryIndex, levelIndex] = key.split('-').map(Number);
+        return [`${remapCategoryIndex(categoryIndex)}-${levelIndex}`, value];
+      }));
+      if (saved.currentTile) {
+        savedState.currentTile = { ...saved.currentTile, categoryIndex: remapCategoryIndex(saved.currentTile.categoryIndex) };
+      }
+      if (saved.tileEffect) {
+        savedState.tileEffect = { ...saved.tileEffect, categoryIndex: remapCategoryIndex(saved.tileEffect.categoryIndex) };
+      }
+    }
     return {
       ...EMPTY_STATE(),
       ...savedState,
       players: Array.isArray(saved.players) ? saved.players.map(({ team, ...player }) => player) : [],
-      board: saved.board && typeof saved.board === 'object' ? saved.board : {},
-      seriesProgress: saved.seriesProgress && typeof saved.seriesProgress === 'object' ? saved.seriesProgress : {},
+      board: savedState.board && typeof savedState.board === 'object' ? savedState.board : {},
+      seriesProgress: savedState.seriesProgress && typeof savedState.seriesProgress === 'object' ? savedState.seriesProgress : {},
       buzzOrder: Array.isArray(saved.buzzOrder) ? saved.buzzOrder : [],
       buzzedPlayers: Array.isArray(saved.buzzedPlayers) ? saved.buzzedPlayers : [],
       answerVotes: saved.answerVotes && typeof saved.answerVotes === 'object' ? saved.answerVotes : {},
@@ -142,6 +169,7 @@ function createGame(questions, initialState) {
         answer: view === 'mod' || state.answerRevealed ? currentQuestion.answer : null,
         notes: view === 'mod' ? currentQuestion.notes || '' : null,
         media: currentQuestion.media || null,
+        mediaReversed: Boolean(currentQuestion.mediaReversed),
         items: view === 'mod' || state.answerRevealed ? currentQuestion.items || null : null
       } : null,
       categories: questions.map((category) => category.name),
@@ -488,7 +516,12 @@ function createGame(questions, initialState) {
         if (command === 'original' && !state.answerRevealed) {
           return { ok: false, error: 'Das Original kann erst nach der Auflösung abgespielt werden.' };
         }
-        state.audio = { command, media: question.media, id: Date.now() + Math.random() };
+        state.audio = {
+          command,
+          media: question.media,
+          mediaReversed: Boolean(question.mediaReversed),
+          id: Date.now() + Math.random()
+        };
         return { ok: true };
     },
     right() {
@@ -555,7 +588,7 @@ function createGame(questions, initialState) {
     newgame() {
         stopAudioPlayback();
         const stoppedAudio = state.audio;
-        state = EMPTY_STATE();
+        state = EMPTY_STATE(categoryOrder);
         state.audio = stoppedAudio;
         return { ok: true };
     }

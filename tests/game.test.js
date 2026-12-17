@@ -7,6 +7,8 @@ const { createGame, loadQuestions } = require('../game');
 const config = require('../config');
 
 const questions = loadQuestions(config.QUESTIONS_PATH);
+const IMAGE_CATEGORY_INDEX = questions.findIndex((category) => category.name === 'Real oder AI');
+const SONG_CATEGORY_INDEX = questions.findIndex((category) => category.name === 'Song reversed');
 
 function setup() {
   const game = createGame(questions);
@@ -19,7 +21,7 @@ function setup() {
 
 function setupImageQuestions() {
   const imageQuestions = structuredClone(questions);
-  imageQuestions[4].questions[0] = {
+  imageQuestions[IMAGE_CATEGORY_INDEX].questions[0] = {
     type: 'image',
     series: ['AI', 'Real', 'AI'].map((answer, index) => ({
       type: 'image',
@@ -157,7 +159,7 @@ test('Real-oder-AI-Punkte gehen an richtige Antworten und sind rückgängig', ()
   const game = createGame(setupImageQuestions());
   game.addPlayer({ id: 'a', name: 'Anna' });
   game.addPlayer({ id: 'b', name: 'Ben' });
-  game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+  game.dispatch('tile', { categoryIndex: IMAGE_CATEGORY_INDEX, levelIndex: 0 });
   game.dispatch('open', { open: true });
   game.submitAnswer('a', 'AI');
   game.submitAnswer('b', 'Real');
@@ -179,25 +181,26 @@ test('Moderator sieht Antwort, Screen erst nach Freigabe', () => {
 
 test('Antwort aufdecken markiert ein einzelnes Feld einmalig als gespielt', () => {
   const game = createGame(questions);
-  game.dispatch('tile', { categoryIndex: 3, levelIndex: 0 });
+  game.dispatch('tile', { categoryIndex: 0, levelIndex: 0 });
   assert.equal(game.dispatch('reveal').ok, true);
   const firstEffect = game.snapshot('screen').tileEffect;
-  assert.deepEqual(firstEffect, { id: 1, categoryIndex: 3, levelIndex: 0 });
-  assert.equal(game.snapshot('screen').board['3-0'], 'played');
+  assert.deepEqual(firstEffect, { id: 1, categoryIndex: 0, levelIndex: 0 });
+  assert.equal(game.snapshot('screen').board['0-0'], 'played');
 
   game.dispatch('reveal');
   assert.deepEqual(game.snapshot('screen').tileEffect, firstEffect);
   game.dispatch('board');
-  assert.equal(game.snapshot('screen').board['3-0'], 'played');
+  assert.equal(game.snapshot('screen').board['0-0'], 'played');
 });
 
 test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Auflösung', () => {
   const game = createGame(questions);
   assert.equal(game.dispatch('audio', { command: 'reverse' }).ok, false);
-  game.dispatch('tile', { categoryIndex: 3, levelIndex: 0 });
+  game.dispatch('tile', { categoryIndex: SONG_CATEGORY_INDEX, levelIndex: 0 });
   assert.equal(game.dispatch('audio', { command: 'original' }).ok, false);
   assert.equal(game.dispatch('audio', { command: 'reverse' }).ok, true);
   assert.equal(game.snapshot('screen').audio.command, 'reverse');
+  assert.equal(game.snapshot('screen').audio.mediaReversed, true);
   game.dispatch('reveal');
   assert.equal(game.dispatch('audio', { command: 'original' }).ok, true);
   assert.equal(game.snapshot('screen').audio.command, 'original');
@@ -207,11 +210,48 @@ test('Song-Controls sind an eine Audiofrage gebunden und Original erst nach Aufl
   assert.equal(game.snapshot('screen').currentTile, null);
 });
 
+test('Song-Challenge ist die letzte Kategorie und enthält die Titel in den gewünschten Stufen', () => {
+  const songCategory = questions[SONG_CATEGORY_INDEX];
+  assert.equal(SONG_CATEGORY_INDEX, questions.length - 1);
+  assert.equal(songCategory.name, 'Song reversed');
+  assert.deepEqual(songCategory.questions.map((level) => level.series.map((entry) => entry.answer)), [
+    ['All I Want for Christmas Is You', 'Go Tell It on the Mountain', 'Last Christmas'],
+    ['Feliz Navidad', 'Jingle Bells', "Rockin' Around the Christmas Tree"],
+    ['O Holy Night', 'Joy to the World', "It's Beginning to Look a Lot Like Christmas"],
+    ['Carol of the Bells'],
+    ['Here Comes Santa Claus']
+  ]);
+  assert.deepEqual(songCategory.questions.map((level) => level.series.length), [3, 3, 3, 1, 1]);
+  assert.equal(songCategory.questions[0].series[0].mediaReversed, true);
+  assert.equal(songCategory.questions[4].series[0].mediaReversed, false);
+
+  for (const level of songCategory.questions) {
+    for (const song of level.series) {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', song.media.slice(1))));
+    }
+  }
+});
+
+test('Alte Spielstände behalten ihre Kategoriezuordnung nach dem Verschieben der Song-Challenge', () => {
+  const game = createGame(questions, {
+    board: { '3-1': 'played', '4-0': 'active' },
+    seriesProgress: { '3-0': { index: 1, revealed: false } },
+    currentTile: { categoryIndex: 3, levelIndex: 0 },
+    answerRevealed: false,
+    tileEffect: { id: 2, categoryIndex: 4, levelIndex: 1 }
+  });
+  const state = game.snapshot('mod');
+  assert.equal(state.currentTile.categoryIndex, SONG_CATEGORY_INDEX);
+  assert.equal(state.question.answer, 'Go Tell It on the Mountain');
+  assert.equal(state.board[`${SONG_CATEGORY_INDEX}-1`], 'played');
+  assert.deepEqual(game.snapshot('screen').tileEffect, { id: 2, categoryIndex: IMAGE_CATEGORY_INDEX, levelIndex: 1 });
+});
+
 test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus', () => {
   const game = createGame(setupImageQuestions());
   game.addPlayer({ id: 'a', name: 'Anna' });
   game.addPlayer({ id: 'b', name: 'Ben' });
-  game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+  game.dispatch('tile', { categoryIndex: IMAGE_CATEGORY_INDEX, levelIndex: 0 });
   game.dispatch('open', { open: true });
 
   assert.equal(game.submitAnswer('a', 'AI').ok, true);
@@ -226,7 +266,7 @@ test('Real oder AI erfasst geheime Antworten und wertet sie beim Aufdecken aus',
   assert.equal(game.snapshot('screen').question.answer, 'AI');
   assert.deepEqual(game.snapshot('screen').answerSummary, { Real: 1, AI: 1 });
   assert.equal(game.snapshot('screen').tileEffect, null);
-  assert.equal(game.snapshot('screen').board['4-0'], 'active');
+  assert.equal(game.snapshot('screen').board[`${IMAGE_CATEGORY_INDEX}-0`], 'active');
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'a').score, 100);
   assert.equal(game.snapshot('screen').players.find((player) => player.id === 'b').score, 0);
   game.dispatch('undo');
@@ -262,7 +302,7 @@ test('Bildfragen ohne vollständige Bilder bleiben gesperrt und melden die nöti
   const mediaDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'weihnachtsquiz-no-images-'));
   try {
     const game = createGame(loadQuestions(config.QUESTIONS_PATH, mediaDirectory));
-    game.dispatch('tile', { categoryIndex: 4, levelIndex: 0 });
+    game.dispatch('tile', { categoryIndex: IMAGE_CATEGORY_INDEX, levelIndex: 0 });
     assert.equal(game.dispatch('open', { open: true }).ok, false);
     assert.match(game.dispatch('reveal').error, /mindestens 15 Bilder/);
   } finally {
@@ -320,7 +360,11 @@ test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', (
             assert.equal(typeof entry[1], 'string');
           } else {
             assert.equal(typeof entry.question, 'string');
-            assert.ok(['Real', 'AI'].includes(entry.answer));
+            if (entry.type === 'image') {
+              assert.ok(['Real', 'AI'].includes(entry.answer));
+            } else {
+              assert.equal(typeof entry.answer, 'string');
+            }
             assert.equal(typeof entry.media, 'string');
           }
         }
@@ -332,7 +376,8 @@ test('Fragen enthalten fünf Kategorien mit je fünf gültigen Beispieldaten', (
   }
   assert.deepEqual(questions[1].questions.map((question) => question.series.length), [20, 20, 20, 20, 20]);
   assert.deepEqual(questions[2].questions.map((question) => question.series.length), [5, 5, 5, 5, 3]);
-  assert.ok(questions[4].questions.every((question) => question.series?.length === 3 || /Aktuell gefunden: \d+\/15/.test(question.notes)));
+  assert.ok(questions[IMAGE_CATEGORY_INDEX].questions.every((question) => question.series?.length === 3 || /Aktuell gefunden: \d+\/15/.test(question.notes)));
+  assert.equal(questions[SONG_CATEGORY_INDEX].questions.length, 5);
 });
 
 test('Serienfortschritt wird gespeichert, zählt jede Frage und markiert erst das letzte Feld', () => {

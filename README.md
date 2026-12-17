@@ -30,14 +30,16 @@ Fragen stehen in `data/questions.json`, gruppiert nach fünf Kategorien mit je f
 
 Bei Bible Trivia, Emoji Quiz und Real oder AI werden alle Fragen einer Stufe nacheinander gespielt. Jede richtige Antwort gibt den Kachelwert; eine falsche Antwort zieht wie bisher den Kachelwert ab. Nach „Richtig“ oder „Antwort zeigen“ führt „Nächste Frage“ zur nächsten Frage. Erst die letzte aufgelöste Frage markiert die Kachel als gespielt. Der Fortschritt wird gespeichert; über „Zurück zum Spielfeld“ kann die Serie pausiert und durch erneute Auswahl der Kachel fortgesetzt werden.
 
-Für die Song-Rückwärtsrunde kann der Moderator die Datei auf dem Beamer rückwärts starten und stoppen. Die Tonfreigabe wird auf dem Beamer gespeichert und bei erneutem Öffnen automatisch wiederhergestellt. Browser können Audio nach einem Neustart trotzdem blockieren; dann „Ton für den Beamer aktivieren“ einmal anklicken. Das Original wird erst nach dem Aufdecken der Antwort freigeschaltet.
+„Song reversed“ ist die letzte Kategorie. Stufe 1 enthält „All I Want for Christmas Is You“, „Go Tell It on the Mountain“ und „Last Christmas“; Stufe 2 „Feliz Navidad“, „Jingle Bells“ und „Rockin' Around the Christmas Tree“; Stufe 3 „O Holy Night“, „Joy to the World“ und „It's Beginning to Look a Lot Like Christmas“. Stufe 4 enthält „Carol of the Bells“ und Stufe 5 „Here Comes Santa Claus“. Die Songs einer Stufe werden nacheinander gespielt und aufgelöst.
+
+Die Audiodateien liegen unter `public/media/songs/`. Die mit `_reversed` angelieferten Dateien werden für die Challenge direkt abgespielt; „Here Comes Santa Claus“ wird für die Challenge im Browser umgekehrt. Nach „Antwort zeigen“ kann die Moderation über „Original abspielen“ die normale Fassung hören. Der Beamer versucht, Audio automatisch vorzubereiten und jeden Moderator-Befehl direkt abzuspielen. Browser können automatisches Audio aus Sicherheitsgründen blockieren; für einen Start ohne Interaktion muss die Autoplay-Audio-Wiedergabe im Beamer-Browser erlaubt sein. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen.
 
 ### Eigene Songs einbauen
 
-1. Eine Audiodatei, für deren Nutzung du die notwendigen Rechte hast, als MP3 oder WAV unter `public/media/` ablegen, zum Beispiel `public/media/mein-song.mp3`.
-2. In `data/questions.json` in der Kategorie „Song reversed“ ein Feld bearbeiten: `question` und `answer` anpassen und `"media": "/media/mein-song.mp3"` eintragen. JSON-Kommas und Anführungszeichen beachten. Die Datei muss nicht vorher umgekehrt werden: Das erledigt der Browser.
+1. Eine Audiodatei, für deren Nutzung du die notwendigen Rechte hast, als MP3 oder WAV unter `public/media/songs/` ablegen.
+2. In `data/questions.json` in der Kategorie „Song reversed“ ein Serien-Element bearbeiten: `question`, `answer` und `media` anpassen. `mediaReversed` auf `true` setzen, wenn die Datei bereits rückwärts abgespielt werden soll; sonst `false`. JSON-Kommas und Anführungszeichen beachten.
 3. Den Server nach Änderungen an den Fragen neu starten. Für Render die Audiodatei und die geänderte JSON-Datei ins Repository aufnehmen und den neuen Stand deployen. Bei großen Dateien die Größenbeschränkungen des Hostings beachten.
-4. Falls der Browser es verlangt, auf dem Hauptscreen einmal „Ton für den Beamer aktivieren“ anklicken. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
+4. Für automatischen Start ohne Klick muss der Beamer-Browser Autoplay mit Ton erlauben. Die Moderation startet und stoppt die Wiedergabe auf ihrer eigenen Seite; gehört wird sie auf dem Hauptscreen. Nach „Antwort zeigen“ ist auch das Original verfügbar. Browser-Lautstärke und unterstützte Audioformate prüfen, falls kein Ton zu hören ist.
 
 Beim Beitritt wählen Spielende ein Weihnachts-Icon; es lässt sich danach auf dem Handy ändern und erscheint auch in der Rangliste und Moderation. Das Icon bleibt beim Wiederverbinden und im gespeicherten Spielstand erhalten.
 
