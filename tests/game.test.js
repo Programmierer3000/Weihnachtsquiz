@@ -155,6 +155,24 @@ test('Alte Spielstände ohne Icon erhalten beim Wiederverbinden ein Standard-Ico
   assert.equal(game.addPlayer({ id: 'a', name: 'Anna' }).player.icon, '🎅');
 });
 
+test('Alle auswählbaren Icons funktionieren beim Beitritt, Wechsel und Wiederverbinden', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const select = html.match(/<select id="join-icon"[^>]*>([\s\S]*?)<\/select>/);
+  assert.ok(select);
+  const icons = Array.from(select[1].matchAll(/<option value="([^"]+)">/g), (match) => match[1]);
+  assert.ok(icons.length > 6);
+  assert.equal(new Set(icons).size, icons.length);
+
+  for (const icon of icons) {
+    const game = createGame(questions);
+    assert.equal(game.addPlayer({ id: 'a', name: 'Anna', icon }).ok, true, icon);
+    assert.equal(game.setPlayerIcon('a', icon).ok, true, icon);
+    const restored = createGame(questions, JSON.parse(JSON.stringify(game.getState())));
+    assert.equal(restored.addPlayer({ id: 'a', name: 'Anna' }).player.icon, icon);
+    assert.equal(restored.snapshot('screen').players[0].icon, icon);
+  }
+});
+
 test('Real-oder-AI-Punkte gehen an richtige Antworten und sind rückgängig', () => {
   const game = createGame(setupImageQuestions());
   game.addPlayer({ id: 'a', name: 'Anna' });

@@ -1,6 +1,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const PLAYER_ICONS = ['🎅', '🧝', '⛄', '🦌', '🎄', '🎁'];
+const PLAYER_ICONS = [
+  '🎅', '🧝', '⛄', '🦌', '🎄', '🎁',
+  '🤶', '🛷', '🔔', '🕯️', '⭐', '❄️', '🍪', '🍬',
+  '🧦', '🧣', '☃️', '🐧', '🐻‍❄️', '🦊', '🌟', '👼'
+];
 const IMAGE_EXTENSIONS = new Set(['.avif', '.jpeg', '.jpg', '.png', '.webp']);
 
 const EMPTY_STATE = (categoryOrder = []) => ({
